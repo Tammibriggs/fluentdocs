@@ -1,5 +1,5 @@
 import Image from "next/image";
-import React, { useState } from "react";
+import React from "react";
 import {
   GitBranch,
   RefreshCw,
@@ -7,15 +7,14 @@ import {
   ShieldCheck,
   Users,
   Code,
-  CheckCircle2,
-  ArrowRight,
   Github,
   Terminal,
   Layout,
   Cpu,
   MessageSquare,
+  LogOut,
 } from "lucide-react";
-import axios from "axios";
+import { useSession, signIn, signOut } from "next-auth/react";
 
 import Button from "../components/Button";
 import SectionBadge from "../components/SectionBadge";
@@ -24,69 +23,7 @@ import BenefitCard from "../components/BenefitCard";
 import Head from "next/head";
 
 export default function Home() {
-  // Hero form state
-  const [heroEmail, setHeroEmail] = useState("");
-  const [heroStatus, setHeroStatus] = useState("idle");
-  const [heroErrorMsg, setHeroErrorMsg] = useState("");
-
-  // Footer form state
-  const [footerEmail, setFooterEmail] = useState("");
-  const [footerStatus, setFooterStatus] = useState("idle");
-  const [footerErrorMsg, setFooterErrorMsg] = useState("");
-
-  const handleHeroSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!heroEmail) return;
-    setHeroStatus("loading");
-    setHeroErrorMsg("");
-    try {
-      const res = await axios.post("/api", { email: heroEmail });
-      if (res.status === 201) {
-        setHeroStatus("success");
-        setHeroEmail("");
-      } else {
-        setHeroStatus("error");
-        setHeroErrorMsg(res.data.message || "Something went wrong");
-      }
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        setHeroStatus("error");
-        setHeroErrorMsg(
-          err.response?.data?.message || "Network error. Please try again."
-        );
-      } else {
-        setHeroStatus("error");
-        setHeroErrorMsg("An unexpected error occurred.");
-      }
-    }
-  };
-
-  const handleFooterSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!footerEmail) return;
-    setFooterStatus("loading");
-    setFooterErrorMsg("");
-    try {
-      const res = await axios.post("/api", { email: footerEmail });
-      if (res.status === 201) {
-        setFooterStatus("success");
-        setFooterEmail("");
-      } else {
-        setFooterStatus("error");
-        setFooterErrorMsg(res.data.message || "Something went wrong");
-      }
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        setFooterStatus("error");
-        setFooterErrorMsg(
-          err.response?.data?.message || "Network error. Please try again."
-        );
-      } else {
-        setFooterStatus("error");
-        setFooterErrorMsg("An unexpected error occurred.");
-      }
-    }
-  };
+  const { data: session } = useSession();
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-blue-500/30">
@@ -127,18 +64,37 @@ export default function Home() {
               Benefits
             </a>
           </div>
-          <Button
-            variant="outline"
-            className="px-4! py-2! text-sm! hidden sm:flex"
-            onClick={() => {
-              const el = document.getElementById("waitlist");
-              if (el) {
-                el.scrollIntoView({ behavior: "smooth" });
-              }
-            }}
-          >
-            Join Waitlist
-          </Button>
+          {session ? (
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-slate-400">
+                Welcome, {session.user?.name}
+              </span>
+              <Image
+                src={session.user?.image || "/default-avatar.png"}
+                alt="User Avatar"
+                width={32}
+                height={32}
+                className="rounded-full"
+              />
+              <Button
+                variant="outline"
+                onClick={() => signOut()}
+                className="px-4! py-2! text-sm! hidden sm:flex"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              className="px-4! py-2! text-sm! hidden sm:flex"
+              onClick={() => signIn("github")}
+            >
+              <Github className="w-4 h-4 mr-2" />
+              Sign In with GitHub
+            </Button>
+          )}
         </div>
       </nav>
 
@@ -164,48 +120,27 @@ export default function Home() {
             focus on shipping features.
           </p>
 
-          {/* Waitlist Form - Hero */}
-          <div className="max-w-md mx-auto mb-12">
-            <form
-              onSubmit={handleHeroSubmit}
-              className="flex flex-col sm:flex-row gap-3"
-            >
-              <input
-                type="email"
-                placeholder="Enter your email address"
-                className="flex-1 px-4 py-3 rounded-lg bg-slate-900/80 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-white placeholder-slate-500 outline-none transition-all"
-                value={heroEmail}
-                onChange={(e) => {
-                  setHeroEmail(e.target.value);
-                  if (heroStatus === "success") setHeroStatus("idle");
-                }}
-                required
-              />
+          <div className="max-w-md w-fit mx-auto mb-12">
+            {session ? (
+              <a
+                href="https://github.com/apps/FluentDcos"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="glow" className="sm:w-auto whitespace-nowrap">
+                  <Github className="w-4 h-4 mr-2" />
+                  Install GitHub App
+                </Button>
+              </a>
+            ) : (
               <Button
                 variant="glow"
-                type="submit"
                 className="sm:w-auto whitespace-nowrap"
+                onClick={() => signIn("github")}
               >
-                {heroStatus === "loading"
-                  ? "Joining..."
-                  : heroStatus === "success"
-                  ? "You're in!"
-                  : "Get Early Access"}
-                {heroStatus !== "loading" && heroStatus !== "success" && (
-                  <ArrowRight className="w-4 h-4" />
-                )}
+                <Github className="w-4 h-4 mr-2" />
+                Sign In to Install
               </Button>
-            </form>
-            {heroStatus === "success" && (
-              <p className="mt-3 text-sm text-green-400 flex items-center justify-center gap-2 animate-fade-in">
-                <CheckCircle2 className="w-4 h-4" /> Thanks! We&apos;ve added
-                you to the priority waitlist.
-              </p>
-            )}
-            {heroStatus === "error" && heroErrorMsg && (
-              <p className="mt-3 text-sm text-red-400 flex items-center justify-center gap-2 animate-fade-in">
-                {heroErrorMsg}
-              </p>
             )}
           </div>
 
@@ -446,47 +381,29 @@ export default function Home() {
             extension.
           </p>
 
-          <form
-            onSubmit={handleFooterSubmit}
-            className="max-w-md mx-auto flex flex-col sm:flex-row gap-3"
-          >
-            <input
-              type="email"
-              placeholder="Enter your work email"
-              className="flex-1 px-4 py-3 rounded-lg bg-slate-900 border border-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-white placeholder-slate-500 outline-none transition-all"
-              value={footerEmail}
-              onChange={(e) => {
-                setFooterEmail(e.target.value);
-                if (footerStatus === "success") setFooterStatus("idle");
-              }}
-              required
-            />
-            <Button
-              variant="primary"
-              type="submit"
-              className="w-full sm:w-auto"
-            >
-              {footerStatus === "loading"
-                ? "Joining..."
-                : footerStatus === "success"
-                ? "You're in!"
-                : "Join Waitlist"}
-              {footerStatus !== "loading" && footerStatus !== "success" && (
-                <ArrowRight className="w-4 h-4" />
-              )}
-            </Button>
-          </form>
-          {footerStatus === "success" && (
-            <p className="mt-3 text-sm text-green-400 flex items-center justify-center gap-2 animate-fade-in">
-              <CheckCircle2 className="w-4 h-4" /> Thanks! We&apos;ve added you
-              to the priority waitlist.
-            </p>
-          )}
-          {footerStatus === "error" && footerErrorMsg && (
-            <p className="mt-3 text-sm text-red-400 flex items-center justify-center gap-2 animate-fade-in">
-              {footerErrorMsg}
-            </p>
-          )}
+          <div className="w-fit max-w-md mx-auto">
+            {session ? (
+              <a
+                href="https://github.com/apps/fluentdocs-ai-app"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="primary" className="w-full sm:w-auto">
+                  <Github className="w-4 h-4 mr-2" />
+                  Install GitHub App
+                </Button>
+              </a>
+            ) : (
+              <Button
+                variant="primary"
+                className="w-full sm:w-auto"
+                onClick={() => signIn("github")}
+              >
+                <Github className="w-4 h-4 mr-2" />
+                Sign In & Install
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t border-slate-900">

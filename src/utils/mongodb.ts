@@ -1,46 +1,33 @@
-import mongoose from "mongoose";
+import { MongoClient } from "mongodb";
 
 if (!process.env.MONGODB_URI) {
-  throw new Error("Please add your MONGODB_URI to .env.local");
+  throw new Error('Invalid/Missing environment variable: "MONGODB_URI"');
 }
 
-const MONGODB_URI: string = process.env.MONGODB_URI;
+const uri = process.env.MONGODB_URI;
+const options = {};
 
-interface MongooseConnection {
-  conn: typeof mongoose | null;
-  promise: Promise<typeof mongoose> | null;
-}
+let client: MongoClient;
+let clientPromise: Promise<MongoClient>;
 
 declare global {
-  var mongooseGlobal: MongooseConnection | undefined;
+  var _mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-const cached: MongooseConnection = global.mongooseGlobal || {
-  conn: null,
-  promise: null,
-};
-global.mongooseGlobal = cached;
-
-async function connectDB(): Promise<typeof mongoose> {
-  if (cached.conn) {
-    return cached.conn;
+if (process.env.NODE_ENV === "development") {
+  // In development mode, use a global variable so that the value
+  // is preserved across module reloads caused by HMR (Hot Module Replacement).
+  if (!global._mongoClientPromise) {
+    client = new MongoClient(uri, options);
+    global._mongoClientPromise = client.connect();
   }
-
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI).then((mongoose) => {
-      return mongoose;
-    });
-  }
-
-  try {
-    cached.conn = await cached.promise;
-    console.log("Connected to DB");
-  } catch (e) {
-    cached.promise = null;
-    throw e;
-  }
-
-  return cached.conn;
+  clientPromise = global._mongoClientPromise;
+} else {
+  // In production mode, it's best to not use a global variable.
+  client = new MongoClient(uri, options);
+  clientPromise = client.connect();
 }
 
-export default connectDB;
+// Export a module-scoped MongoClient promise. By doing this in a
+// separate module, the client can be shared across functions.
+export default clientPromise;
