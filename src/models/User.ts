@@ -5,6 +5,8 @@ export interface IUser extends Document {
   email?: string;
   image?: string;
   emailVerified?: boolean;
+  githubUsername?: string; // Renamed from githubLogin
+  githubId?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,6 +19,7 @@ const userSchema = new Schema<IUser>(
     email: {
       type: String,
       lowercase: true,
+      unique: true,
       match: [
         /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
         "Please provide a valid email address",
@@ -28,6 +31,16 @@ const userSchema = new Schema<IUser>(
     emailVerified: {
       type: Boolean,
       default: null,
+    },
+    githubUsername: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    githubId: {
+      type: Number,
+      unique: true,
+      sparse: true,
     },
   },
   {

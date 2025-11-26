@@ -6,6 +6,7 @@ export type ButtonProps = {
   className?: string;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   type?: "button" | "submit" | "reset";
+  disabled?: boolean;
 };
 
 const Button: React.FC<ButtonProps> = ({
@@ -14,6 +15,7 @@ const Button: React.FC<ButtonProps> = ({
   className = "",
   onClick,
   type = "button",
+  disabled,
 }) => {
   const baseStyle =
     "px-6 py-3 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2";
@@ -28,6 +30,7 @@ const Button: React.FC<ButtonProps> = ({
   return (
     <button
       type={type}
+      disabled={disabled}
       className={`${baseStyle} ${variants[variant]} ${className}`}
       onClick={onClick}
     >

@@ -1,5 +1,6 @@
 import Image from "next/image";
-import React from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import {
   GitBranch,
   RefreshCw,
@@ -15,15 +16,44 @@ import {
   LogOut,
 } from "lucide-react";
 import { useSession, signIn, signOut } from "next-auth/react";
+import { useRouter } from "next/router";
 
 import Button from "../components/Button";
 import SectionBadge from "../components/SectionBadge";
 import FeatureCard from "../components/FeatureCard";
 import BenefitCard from "../components/BenefitCard";
 import Head from "next/head";
+import Link from "next/link";
 
 export default function Home() {
   const { data: session } = useSession();
+  const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
+  const [hasInstallation, setHasInstallation] = useState<boolean | null>(null);
+  const [installationId, setInstallationId] = useState<string | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (session) {
+      axios
+        .get("/api/github/check-installation")
+        .then((res) => {
+          if (res.data.message === "Setup complete") {
+            setSetupComplete(true);
+            setHasInstallation(true);
+            setInstallationId(res.data.data.installationId);
+          } else if (res.data.message === "Installation found") {
+            setHasInstallation(true);
+            setInstallationId(res.data.data.installationId);
+          } else {
+            setHasInstallation(false);
+          }
+        })
+        .catch(() => {
+          setHasInstallation(false);
+          setSetupComplete(false);
+        });
+    }
+  }, [session]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-blue-500/30">
@@ -33,7 +63,7 @@ export default function Home() {
       {/* Navbar */}
       <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <Image
               src="/fluent-docs-icon.png"
               alt="FluentDocs Icon"
@@ -43,7 +73,7 @@ export default function Home() {
             <span className="font-bold text-xl tracking-tight text-white">
               FluentDocs
             </span>
-          </div>
+          </Link>
           <div className="hidden md:flex items-center gap-6">
             <a
               href="#features"
@@ -66,7 +96,7 @@ export default function Home() {
           </div>
           {session ? (
             <div className="flex items-center gap-4">
-              <span className="text-sm text-slate-400">
+              <span className="text-sm text-slate-400 hidden sm:block">
                 Welcome, {session.user?.name}
               </span>
               <Image
@@ -107,7 +137,6 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <SectionBadge text="Coming Soon" />
           <h1 className="text-5xl lg:text-7xl font-extrabold text-white tracking-tight mb-6 leading-tight">
             Keep your documentation <br className="hidden lg:block" />
             <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-400 via-cyan-400 to-blue-400 animate-gradient-x">
@@ -115,27 +144,61 @@ export default function Home() {
             </span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg lg:text-xl text-slate-400 mb-10 leading-relaxed">
-            FluentDocs automatically detects code changes and updates your
-            documentation using advanced AI. Stop writing docs manually and
-            focus on shipping features.
+            FluentDocs automatically updates your developer
+            documentation—including SDKs, guides, tutorials, and READMEs—as your
+            code changes. Skip manual updates and focus on shipping.
           </p>
 
           <div className="max-w-md w-fit mx-auto mb-12">
             {session ? (
-              <a
-                href="https://github.com/apps/FluentDcos"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="glow" className="sm:w-auto whitespace-nowrap">
-                  <Github className="w-4 h-4 mr-2" />
-                  Install GitHub App
+              setupComplete ? (
+                <Button
+                  // variant="glow"
+                  className="sm:w-auto cursor-pointer whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white"
+                  onClick={() => router.push("/dashboard")}
+                >
+                  <Layout className="w-4 h-4 mr-2" />
+                  Go to Dashboard
                 </Button>
-              </a>
+              ) : hasInstallation ? (
+                <Button
+                  // variant="glow"
+                  className="sm:w-auto cursor-pointer whitespace-nowrap bg-green-600 hover:bg-green-700 text-white"
+                  onClick={() =>
+                    router.push(`/onboarding?installation_id=${installationId}`)
+                  }
+                >
+                  <Github className="w-4 h-4 mr-2" />
+                  Continue Setup
+                </Button>
+              ) : hasInstallation === null ? (
+                <Button
+                  // variant="glow"
+                  className="sm:w-auto whitespace-nowrap bg-gray-600 text-white cursor-not-allowed"
+                  disabled
+                >
+                  <Github className="w-4 h-4 mr-2" />
+                  Checking installation...
+                </Button>
+              ) : (
+                <a
+                  href="https://github.com/apps/fluentdocs-ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button
+                    // variant="glow"
+                    className="sm:w-auto cursor-pointer whitespace-nowrap bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    <Github className="w-4 h-4 mr-2" />
+                    Install GitHub App
+                  </Button>
+                </a>
+              )
             ) : (
               <Button
-                variant="glow"
-                className="sm:w-auto whitespace-nowrap"
+                // variant="glow"
+                className="sm:w-auto cursor-pointer whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => signIn("github")}
               >
                 <Github className="w-4 h-4 mr-2" />
@@ -371,41 +434,7 @@ export default function Home() {
       </section>
 
       {/* Footer / CTA */}
-      <footer className="bg-slate-950 border-t border-slate-900 pt-20 pb-10">
-        <div id="waitlist" className="max-w-4xl mx-auto px-4 text-center mb-20">
-          <h2 className="text-3xl font-bold text-white mb-6">
-            Ready to automate your docs?
-          </h2>
-          <p className="text-slate-400 mb-8">
-            Join the waitlist today and get early access to the VS Code
-            extension.
-          </p>
-
-          <div className="w-fit max-w-md mx-auto">
-            {session ? (
-              <a
-                href="https://github.com/apps/fluentdocs-ai-app"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="primary" className="w-full sm:w-auto">
-                  <Github className="w-4 h-4 mr-2" />
-                  Install GitHub App
-                </Button>
-              </a>
-            ) : (
-              <Button
-                variant="primary"
-                className="w-full sm:w-auto"
-                onClick={() => signIn("github")}
-              >
-                <Github className="w-4 h-4 mr-2" />
-                Sign In & Install
-              </Button>
-            )}
-          </div>
-        </div>
-
+      <footer className="bg-slate-950 pt-20 pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t border-slate-900">
           <div className="flex items-center gap-2">
             <Image
