@@ -6,9 +6,10 @@
 - Use ALL_CAPS for constants
 
 ## API Response Guidelines
-- For a successful API response, always use a "message" field and a "data" field (optional), plus any other relevant fields.
-- For a failed API response, always use a "message" field and any other relevant fields, but do not use "error".
-- For validation errors, always use status code 422 and include a "message" and an "errors" array.
+- For a successful API response that returns data, only return the data object (e.g., `res.status(code).json(data)`).
+- For a successful API response that does not return any data, include a "message" field (e.g., `res.status(code).json({ message: "Success" })`).
+- For a failed API response, always use a "message" field to specify the detailed error message which can be displayed to users on the frontend. Do not use any other field (such as "errors") to specify error messages.
+- For validation errors, always use status code 422 and include a "message" field only for the error message.
 
 ## API Request Guidelines
 - Use axios to send request not fetch
@@ -21,3 +22,6 @@
 
 ## Import Path Guidelines
 - Use Next.js `@/` alias for imports instead of relative paths like `../../`.
+
+## Utility Usage Guidelines
+- Always use the shared Octokit App instance from `src/utils/octokitApp.ts` for GitHub App authentication and API requests. Do not initialize the App directly in API routes or other files.

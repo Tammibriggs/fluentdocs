@@ -2,7 +2,7 @@ import * as yup from "yup";
 
 export const onboardingSchema = yup.object({
   workspaceName: yup.string().required("Workspace name is required"),
-  githubRepoId: yup.string().required("Repository is required"),
+  githubRepoName: yup.string().required("Repository name is required"),
   docsPath: yup
     .string()
     .required("At least one documentation source is required"),

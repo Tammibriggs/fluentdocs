@@ -8,7 +8,6 @@ export interface IRepository extends Document {
   githubOwner: string;
   ownerType: "user" | "organization";
   docsPath: string[];
-  automationMode: "suggest" | "passive";
   defaultBranch: string;
   createdAt: Date;
   updatedAt: Date;
@@ -46,11 +45,6 @@ const repositorySchema = new Schema<IRepository>(
     },
     docsPath: {
       type: [String],
-      required: true,
-    },
-    automationMode: {
-      type: String,
-      enum: ["suggest", "passive"],
       required: true,
     },
     defaultBranch: {

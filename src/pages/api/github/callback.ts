@@ -6,11 +6,11 @@ export default async function handler(
 ) {
   const { installation_id, setup_action } = req.query;
 
-  if (setup_action === "install") {
+  if (setup_action === "install" || setup_action === "update") {
     if (!installation_id) {
       return res.status(400).json({ message: "Missing installation_id" });
     }
-    const onboardingUrl = `/onboarding?installation_id=${installation_id}`;
+    const onboardingUrl = `/dashboard?installation_id=${installation_id}`;
     return res.redirect(onboardingUrl);
   }
 

@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { App } from "@octokit/app";
+import { getOctokitApp, getInstallationOctokitRest } from "@/utils/octokitApp";
 
 export default async function handler(
   req: NextApiRequest,
@@ -19,21 +19,27 @@ export default async function handler(
   }
 
   try {
-    const app = new App({
-      appId: process.env.GITHUB_APP_ID,
-      privateKey: process.env.GITHUB_PRIVATE_KEY,
-    });
+    const octokit = await getInstallationOctokitRest(Number(installation_id));
 
-    const octokit = await app.getInstallationOctokit(Number(installation_id));
+    // Use octokit.paginate to fetch all repositories
+    const allRepos = await octokit.paginate(
+      octokit.apps.listReposAccessibleToInstallation,
+      { per_page: 100 }
+    );
 
-    const { data } = await octokit.request("GET /installation/repositories");
+    // Sort repositories from new to old (by created_at desc)
+    const sortedRepos = allRepos.sort(
+      (a: any, b: any) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
 
-    const repositories = data.repositories.map((repo: any) => ({
+    // Return only the five newest repositories
+    const repos = sortedRepos.slice(0, 5).map((repo: any) => ({
       id: repo.id,
       name: repo.full_name,
     }));
 
-    res.status(200).json(repositories);
+    res.status(200).json(repos);
   } catch (error) {
     console.error("Error fetching repositories:", error);
     res.status(500).json({ message: "Failed to fetch repositories" });

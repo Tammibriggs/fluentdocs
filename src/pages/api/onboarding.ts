@@ -10,6 +10,19 @@ import User from "../../models/User";
 import Installation from "../../models/Installation";
 import { onboardingSchema } from "../../validation/onboarding";
 
+function hasParentPathConflict(paths: string[]): string[] {
+  const normalized = paths.map((p) => p.replace(/^\/+|\/+$/g, ""));
+  const conflicts: string[] = [];
+  for (let i = 0; i < normalized.length; i++) {
+    for (let j = 0; j < normalized.length; j++) {
+      if (i !== j && normalized[j].startsWith(normalized[i] + "/")) {
+        conflicts.push(paths[j]);
+      }
+    }
+  }
+  return Array.from(new Set(conflicts));
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -27,8 +40,8 @@ export default async function handler(
   await dbConnect();
 
   const {
-    workspaceName,
-    githubRepoId,
+    workspaceName = "My Project Doc",
+    githubRepoName,
     docsPath,
     automationMode,
     installationId,
@@ -37,7 +50,13 @@ export default async function handler(
   // Validate request body using yup
   try {
     await onboardingSchema.validate(
-      { workspaceName, githubRepoId, docsPath, automationMode, installationId },
+      {
+        workspaceName,
+        githubRepoName,
+        docsPath,
+        automationMode,
+        installationId,
+      },
       { abortEarly: false }
     );
   } catch (validationError: any) {
@@ -51,6 +70,26 @@ export default async function handler(
     .split(",")
     .map((p: string) => p.trim())
     .filter(Boolean);
+
+  const duplicatePaths = docsPathArray.filter(
+    (item: string, idx: number) => docsPathArray.indexOf(item) !== idx
+  );
+  if (duplicatePaths.length > 0) {
+    return res.status(422).json({
+      message: `You have specified the same documentation source more than once: ${Array.from(
+        new Set(duplicatePaths)
+      ).join(", ")}. Please remove duplicates.`,
+    });
+  }
+
+  const conflictPaths = hasParentPathConflict(docsPathArray);
+  if (conflictPaths.length > 0) {
+    return res.status(422).json({
+      message: `You have added both a parent folder and its subfolder/file: ${conflictPaths.join(
+        ", "
+      )}. Please only add the parent folder or its subpaths, not both.`,
+    });
+  }
 
   if (!docsPathArray.length) {
     return res
@@ -83,15 +122,10 @@ export default async function handler(
 
     const octokit = new Octokit({ auth: installationAuth.token });
 
-    // The `repositoryId` from the form is actually the repository *name*
-    // It might be in the format "owner/repo-name", so we split it.
-    const repoName = githubRepoId.includes("/")
-      ? githubRepoId.split("/")[1]
-      : githubRepoId;
-
+    // Use githubRepoName directly from request
     const { data: repoDetails } = await octokit.repos.get({
       owner: installation.githubOwner,
-      repo: repoName,
+      repo: githubRepoName,
     });
 
     const defaultBranch = repoDetails.default_branch;
@@ -101,7 +135,7 @@ export default async function handler(
       try {
         await octokit.repos.getContent({
           owner: installation.githubOwner,
-          repo: repoName,
+          repo: githubRepoName,
           path: path,
         });
       } catch (error: any) {
@@ -126,7 +160,7 @@ export default async function handler(
     const newWorkspace = new Workspace({
       name: workspaceName,
       userId: user._id,
-      installationId: installation._id,
+      automationMode,
     });
 
     await newWorkspace.save();
@@ -139,7 +173,6 @@ export default async function handler(
       githubOwner: repoDetails.owner.login,
       ownerType: repoDetails.owner.type.toLowerCase(),
       docsPath: docsPathArray,
-      automationMode,
       defaultBranch,
     });
     await newRepository.save();

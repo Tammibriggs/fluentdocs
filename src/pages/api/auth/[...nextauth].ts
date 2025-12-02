@@ -2,9 +2,7 @@ import NextAuth from "next-auth";
 import GithubProvider from "next-auth/providers/github";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import clientPromise from "../../../utils/mongodb";
-import dbConnect from "../../../utils/dbConnect";
 import { NextAuthOptions } from "next-auth";
-import User from "../../../models/User";
 
 declare module "next-auth" {
   interface Session {
@@ -15,6 +13,7 @@ declare module "next-auth" {
       image?: string | null;
       githubUsername?: string;
       githubId?: number;
+      githubAccessToken?: string;
     };
   }
   interface User {
@@ -24,48 +23,59 @@ declare module "next-auth" {
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: MongoDBAdapter(clientPromise, {
-    databaseName: "fluentdocs",
-  }),
+  adapter: MongoDBAdapter(clientPromise, { databaseName: "fluentdocs" }),
   providers: [
     GithubProvider({
-      clientId: process.env.GITHUB_ID as string,
-      clientSecret: process.env.GITHUB_SECRET as string,
+      clientId: process.env.GITHUB_ID!,
+      clientSecret: process.env.GITHUB_SECRET!,
+      authorization: {
+        params: { scope: "repo read:user user:email offline_access" },
+      },
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
-  session: {
-    strategy: "jwt",
-  },
+  session: { strategy: "jwt" },
   callbacks: {
     async jwt({ token, user, account, profile }) {
-      if (user && account && profile) {
+      // First login, store GitHub info and tokens
+      if (user && account) {
         token.id = user.id;
-        if (account.provider === "github") {
-          const githubProfile = profile as { login: string; id: number };
-          token.githubUsername = githubProfile.login;
-          token.githubId = githubProfile.id;
-        }
+        token.githubUsername = profile && (profile as any).login;
+        token.githubId = (profile && (profile as any).id) || undefined;
+        token.githubAccessToken = account.access_token;
+        token.accessTokenExpires = account.expires_at
+          ? account.expires_at * 1000
+          : null;
       }
+
+      // Return previous token if still valid
+      if (
+        typeof token.accessTokenExpires === "number" &&
+        Date.now() < token.accessTokenExpires
+      ) {
+        return token;
+      }
+
+      // Refresh logic removed, just return token
       return token;
     },
+
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
-        // Attach GitHub username and ID to session
-        if (token.githubUsername)
-          session.user.githubUsername = token.githubUsername as string;
-        if (token.githubId) session.user.githubId = token.githubId as number;
+        session.user.githubUsername = token.githubUsername as string;
+        session.user.githubId = token.githubId as number;
+        session.user.githubAccessToken = token.githubAccessToken as
+          | string
+          | undefined;
       }
       return session;
     },
+
     async signIn({ user, account, profile }) {
       if (account?.provider === "github" && profile) {
-        const githubProfile = profile as { login: string; id: number };
-        // On the first sign-in, the adapter will use this user object to create a new document.
-        // By adding the GitHub details here, they will be saved on user creation.
-        user.githubUsername = githubProfile.login;
-        user.githubId = githubProfile.id;
+        user.githubUsername = (profile as any).login;
+        user.githubId = (profile as any).id;
       }
       return true;
     },

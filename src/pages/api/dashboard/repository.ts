@@ -5,8 +5,7 @@ import Repository from "@/models/Repository";
 import Workspace from "@/models/Workspace";
 import Installation from "@/models/Installation";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
-import { createAppAuth } from "@octokit/auth-app";
-import { Octokit } from "@octokit/rest";
+import { getInstallationOctokitRest } from "@/utils/octokitApp";
 
 export default async function handler(
   req: NextApiRequest,
@@ -38,22 +37,14 @@ export default async function handler(
         .json({ message: "No repository found for workspace" });
     }
 
-    const installation = await Installation.findById(workspace.installationId);
+    const installation = await Installation.findById(repository.installationId);
     if (!installation) {
       return res.status(404).json({ message: "Installation not found" });
     }
 
-    const app = createAppAuth({
-      appId: process.env.GITHUB_APP_ID!,
-      privateKey: process.env.GITHUB_PRIVATE_KEY!,
-    });
-
-    const installationAuth = await app({
-      type: "installation",
-      installationId: installation.githubInstallationId,
-    });
-
-    const octokit = new Octokit({ auth: installationAuth.token });
+    const octokit = await getInstallationOctokitRest(
+      installation.githubInstallationId
+    );
 
     const { data: branch } = await octokit.repos.getBranch({
       owner: repository.githubOwner,
@@ -64,15 +55,15 @@ export default async function handler(
     const lastCommit = branch.commit.sha.substring(0, 7);
 
     return res.status(200).json({
-      message: "Repository fetched successfully",
-      data: {
-        name: repository.name,
-        githubOwner: repository.githubOwner,
-        defaultBranch: repository.defaultBranch,
-        docsPath: repository.docsPath,
-        lastCommit: lastCommit,
-        commitsProcessed: 0, // Placeholder, replace with real value
-      },
+      workspaceId: repository.workspaceId,
+      name: repository.name,
+      githubOwner: repository.githubOwner,
+      defaultBranch: repository.defaultBranch,
+      docsPath: repository.docsPath,
+      lastCommit: lastCommit,
+      commitsProcessed: 0, // Placeholder, replace with real value
+      installationId: installation.githubInstallationId, // Add installationId to response
+      automationMode: workspace.automationMode,
     });
   } catch (e) {
     console.error("Failed to fetch repository data:", e);

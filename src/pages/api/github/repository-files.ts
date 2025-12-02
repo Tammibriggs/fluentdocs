@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { App } from "@octokit/app";
+import { getOctokitApp } from "@/utils/octokitApp";
 
 // A simple list of common documentation file names and directories
 const COMMON_DOC_FILES = [
@@ -32,11 +32,7 @@ export default async function handler(
   }
 
   try {
-    const app = new App({
-      appId: process.env.GITHUB_APP_ID,
-      privateKey: process.env.GITHUB_PRIVATE_KEY.replace(/\\n/g, "\n"),
-    });
-
+    const app = getOctokitApp();
     const octokit = await app.getInstallationOctokit(Number(installation_id));
 
     const [owner, repo] = (repo_name as string).split("/");

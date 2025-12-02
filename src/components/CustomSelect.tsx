@@ -1,9 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronDown } from "lucide-react";
+import debounce from "lodash.debounce";
 
 export interface SelectOption {
   value: any;
   label: string;
+  isDisabled?: boolean;
+  installUrl?: string;
 }
 
 interface CustomSelectProps {
@@ -13,6 +16,8 @@ interface CustomSelectProps {
   placeholder?: string;
   disabled?: boolean;
   isLoading?: boolean;
+  isSearchable?: boolean;
+  onSearch?: (searchTerm: string) => Promise<SelectOption[]>;
 }
 
 export default function CustomSelect({
@@ -22,11 +27,64 @@ export default function CustomSelect({
   placeholder = "Select an option",
   disabled = false,
   isLoading = false,
+  isSearchable = false,
+  onSearch,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [asyncOptions, setAsyncOptions] = useState<SelectOption[]>([]);
+  const [selectedOption, setSelectedOption] = useState<
+    SelectOption | undefined
+  >(undefined);
   const selectRef = useRef<HTMLDivElement>(null);
 
-  const selectedOption = options.find((option) => option.value === value);
+  // Ensure selected option is always present
+  let allOptions = [...options, ...asyncOptions];
+
+  useEffect(() => {
+    let foundOption = allOptions.find((option) => option.value === value);
+    if (!foundOption && value !== undefined && value !== null) {
+      foundOption = { value, label: String(value) };
+      allOptions = [...allOptions, foundOption];
+    }
+    setSelectedOption(foundOption);
+  }, [options, asyncOptions, value]);
+
+  const debouncedSearch = useCallback(
+    debounce(async (search: string) => {
+      if (onSearch && search.trim() !== "") {
+        setIsSearching(true);
+        try {
+          const newOptions = await onSearch(search);
+          setAsyncOptions(newOptions);
+        } catch (error) {
+          console.error("Error during onSearch:", error);
+          setAsyncOptions([]);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setAsyncOptions([]);
+      }
+    }, 300),
+    [onSearch]
+  );
+
+  useEffect(() => {
+    if (isSearchable && onSearch) {
+      debouncedSearch(searchTerm);
+    }
+  }, [searchTerm, isSearchable, onSearch, debouncedSearch]);
+
+  const displayOptions =
+    isSearchable && onSearch
+      ? searchTerm.trim() === ""
+        ? options // Show initial options when no search term
+        : asyncOptions // Show search results when searching
+      : options.filter((option) =>
+          option.label.toLowerCase().includes(searchTerm.toLowerCase())
+        );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -43,8 +101,18 @@ export default function CustomSelect({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchTerm("");
+      setAsyncOptions([]);
+    }
+  }, [isOpen]);
+
   const handleSelect = (option: SelectOption) => {
-    onChange(option.value);
+    if (option.isDisabled) return;
+    console.log(option);
+    onChange(option);
+    setSelectedOption(option);
     setIsOpen(false);
   };
 
@@ -71,17 +139,59 @@ export default function CustomSelect({
       </button>
 
       {isOpen && !disabled && !isLoading && (
-        <div className="absolute z-10 mt-1 w-full bg-slate-800 border border-slate-700 rounded-md shadow-lg max-h-60 overflow-auto">
-          <ul className="py-1">
-            {options.map((option) => (
-              <li
-                key={option.value}
-                onClick={() => handleSelect(option)}
-                className="px-3 py-2 text-white hover:bg-slate-700 cursor-pointer"
-              >
-                {option.label}
+        <div className="absolute z-10 mt-1 w-full bg-slate-800 border border-slate-700 rounded-md shadow-lg">
+          {isSearchable && (
+            <div className="p-2">
+              <input
+                type="text"
+                placeholder="Search..."
+                className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          )}
+          <ul className="max-h-60 overflow-auto">
+            {isSearching ? (
+              <li className="px-3 py-2 text-slate-400">Searching...</li>
+            ) : displayOptions.length > 0 ? (
+              displayOptions.map((option) => (
+                <li
+                  key={option.value}
+                  onClick={() => !option.isDisabled && handleSelect(option)}
+                  className={`px-3 py-2 text-white ${
+                    option.isDisabled
+                      ? "opacity-70 cursor-default"
+                      : "hover:bg-slate-700 cursor-pointer"
+                  }`}
+                >
+                  {option.isDisabled && option.installUrl ? (
+                    <span>
+                      {option.label}
+                      <a
+                        href={option.installUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-400 underline ml-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        Install GitHub App
+                      </a>
+                    </span>
+                  ) : (
+                    option.label
+                  )}
+                </li>
+              ))
+            ) : (
+              <li className="px-3 py-2 text-slate-400">
+                {isSearchable && onSearch && searchTerm.trim() !== ""
+                  ? "No repositories found. Try a different search term."
+                  : searchTerm
+                  ? "No results found"
+                  : "No options available"}
               </li>
-            ))}
+            )}
           </ul>
         </div>
       )}

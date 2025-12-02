@@ -41,9 +41,13 @@ export default function Home() {
             setSetupComplete(true);
             setHasInstallation(true);
             setInstallationId(res.data.data.installationId);
+            router.push("/dashboard");
           } else if (res.data.message === "Installation found") {
             setHasInstallation(true);
             setInstallationId(res.data.data.installationId);
+            router.push(
+              `/dashboard?installation_id=${res.data.data.installationId}`
+            );
           } else {
             setHasInstallation(false);
           }

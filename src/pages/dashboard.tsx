@@ -2,10 +2,8 @@ import Head from "next/head";
 import {
   GitBranch,
   CheckCircle,
-  AlertCircle,
   Clock,
   Settings,
-  BarChart2,
   FileText,
   GitPullRequest,
 } from "lucide-react";
@@ -13,35 +11,134 @@ import Button from "../components/Button";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
+import { useRouter } from "next/router";
+import OnboardingForm from "@/components/OnboardingForm";
 
-export default function Dashboard() {
+function Dashboard() {
   const { data: session } = useSession();
+  const router = useRouter();
 
   const [repository, setRepository] = useState<{
+    workspaceId: string;
     name: string;
     githubOwner: string;
     defaultBranch: string;
     docsPath: string[];
+    automationMode: string;
     lastCommit: string;
     commitsProcessed: number;
+    installationId: string;
   } | null>(null);
+  const [installationId, setInstallationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
+  // Memoize initialData to prevent unnecessary re-renders and useEffect triggers in OnboardingForm
+  const memoizedInitialData = useMemo(() => {
+    return repository
+      ? {
+          workspaceId: repository.workspaceId,
+          repoName: repository.name,
+          githubOwner: repository.githubOwner,
+          docsPath: repository.docsPath,
+          automationMode: repository.automationMode,
+          installationId: repository.installationId,
+        }
+      : undefined;
+  }, [
+    repository?.workspaceId,
+    repository?.name,
+    repository?.githubOwner,
+    repository?.docsPath,
+    repository?.automationMode,
+    repository?.installationId,
+  ]);
+
+  // Redirect to home page if user is not logged in
   useEffect(() => {
-    async function fetchRepository() {
+    if (session === null && !loading) {
+      router.replace("/");
+    }
+  }, [session, loading, router]);
+
+  // Fetch repository on initial mount
+  useEffect(() => {
+    const fetchInitialRepository = async () => {
+      setLoading(true);
       try {
         const res = await axios.get("/api/dashboard/repository");
-        setRepository(res.data.data);
-      } catch (err) {
+        if (res.data) {
+          setRepository(res.data);
+          setInstallationId(res.data.installationId || null);
+        } else {
+          setRepository(null);
+          setInstallationId(null);
+          setShowOnboarding(true);
+        }
+      } catch (err: any) {
         setRepository(null);
+        setInstallationId(null);
+        const shouldShowOnboarding =
+          router.query.installation_id ||
+          (axios.isAxiosError(err) && err.response?.status === 404);
+        if (shouldShowOnboarding) {
+          setShowOnboarding(true);
+        }
       } finally {
         setLoading(false);
       }
-    }
-    fetchRepository();
+    };
+    fetchInitialRepository();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sync modal open/close with installation_id in URL
+  useEffect(() => {
+    if (router.query.installation_id && !showOnboarding) {
+      setShowOnboarding(true);
+    }
+  }, [router.query.installation_id]);
+
+  const openOnboarding = () => {
+    // Use actual installationId if available, else fallback to "1"
+    const id = installationId || "1";
+    router.replace(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, installation_id: id },
+      },
+      undefined,
+      { shallow: true }
+    );
+    setShowOnboarding(true);
+  };
+
+  const closeOnboarding = () => {
+    const { installation_id, ...rest } = router.query;
+    router.replace(
+      {
+        pathname: router.pathname,
+        query: rest,
+      },
+      undefined,
+      { shallow: true }
+    );
+    setShowOnboarding(false);
+  };
+
+  const handleOnboardingSuccess = () => {
+    closeOnboarding();
+    setLoading(true);
+    // Refetch repository after onboarding or managing repository
+    axios.get("/api/dashboard/repository").then((res) => {
+      setRepository(res.data);
+      setInstallationId(res.data.installationId || null);
+      setLoading(false);
+    });
+    router.replace("/dashboard", undefined, { shallow: true });
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans">
@@ -88,122 +185,139 @@ export default function Dashboard() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h1 className="text-3xl font-bold text-white mb-8">Dashboard</h1>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Suggested Updates Queue */}
-            <section>
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-blue-400" />
-                Suggested Updates Queue
-              </h2>
-              <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
-                <p className="text-slate-400">
-                  No pending suggestions. Commits will be analyzed here.
-                </p>
-              </div>
-            </section>
-
-            {/* Pull Requests Panel */}
-            <section>
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <GitPullRequest className="w-5 h-5 text-blue-400" />
-                AI-Generated Pull Requests
-              </h2>
-              <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
-                <p className="text-slate-400">
-                  No pull requests have been created yet.
-                </p>
-              </div>
-            </section>
+        {loading ? (
+          <div className="text-center">
+            <p>Loading dashboard...</p>
           </div>
-
-          {/* Right Column */}
-          <div className="space-y-8">
-            {/* Active Repository Panel */}
-            <section>
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <GitBranch className="w-5 h-5 text-blue-400" />
-                Active Repository
-              </h2>
-              <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
-                {loading ? (
-                  <p className="text-slate-400">Loading...</p>
-                ) : repository ? (
-                  <>
-                    <p className="font-mono text-white">
-                      {repository.githubOwner}/{repository.name}
-                    </p>
-                    <p className="text-slate-400">
-                      <span className="font-semibold text-slate-300">
-                        Branch:
-                      </span>{" "}
-                      {repository.defaultBranch}
-                    </p>
-                    <p className="text-slate-400">
-                      <span className="font-semibold text-slate-300">
-                        Last Commit:
-                      </span>{" "}
-                      {repository.lastCommit}
-                    </p>
-                    <p className="text-slate-400">
-                      <span className="font-semibold text-slate-300">
-                        Commits Processed:
-                      </span>{" "}
-                      {repository.commitsProcessed}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-slate-400">No repository found.</p>
-                )}
+        ) : (
+          <>
+            {showOnboarding && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+                <div className="bg-slate-950 rounded-xl shadow-xl p-8 max-w-2xl w-full relative">
+                  <button
+                    className="absolute top-4 right-4 text-slate-400 hover:text-white text-2xl"
+                    onClick={closeOnboarding}
+                    aria-label="Close"
+                  >
+                    &times;
+                  </button>
+                  <OnboardingForm
+                    onSuccess={handleOnboardingSuccess}
+                    initialData={memoizedInitialData}
+                  />
+                </div>
               </div>
-            </section>
+            )}
+            {!showOnboarding && repository ? (
+              <>
+                <h1 className="text-3xl font-bold text-white mb-8">
+                  Dashboard
+                </h1>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  {/* Left Column */}
+                  <div className="lg:col-span-2 space-y-8">
+                    {/* Suggested Updates Queue */}
+                    <section>
+                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-blue-400" />
+                        Suggested Updates Queue
+                      </h2>
+                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
+                        <p className="text-slate-400">
+                          No pending suggestions. Commits will be analyzed here.
+                        </p>
+                      </div>
+                    </section>
 
-            {/* Documentation Panel */}
-            <section>
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-blue-400" />
-                Documentation
-              </h2>
-              <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
-                {loading ? (
-                  <p className="text-slate-400">Loading...</p>
-                ) : repository ? (
-                  <>
-                    <p className="font-mono text-white">
-                      {repository.docsPath?.[0] || "/docs"}
-                    </p>
-                    <div className="flex items-center gap-2 text-green-400">
-                      <CheckCircle className="w-4 h-4" />
-                      <span>Up-to-date</span>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-slate-400">No documentation found.</p>
-                )}
-              </div>
-            </section>
+                    {/* Pull Requests Panel */}
+                    <section>
+                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                        <GitPullRequest className="w-5 h-5 text-blue-400" />
+                        AI-Generated Pull Requests
+                      </h2>
+                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
+                        <p className="text-slate-400">
+                          No pull requests have been created yet.
+                        </p>
+                      </div>
+                    </section>
+                  </div>
 
-            {/* Settings Panel */}
-            <section>
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <Settings className="w-5 h-5 text-blue-400" />
-                Settings
-              </h2>
-              <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-                <Button variant="outline" className="w-full">
-                  Manage Repository
-                </Button>
-              </div>
-            </section>
+                  {/* Right Column */}
+                  <div className="space-y-8">
+                    {/* Active Repository Panel */}
+                    <section>
+                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                        <GitBranch className="w-5 h-5 text-blue-400" />
+                        Active Repository
+                      </h2>
+                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
+                        <p className="font-mono text-white">
+                          {repository.githubOwner}/{repository.name}
+                        </p>
+                        <p className="text-slate-400">
+                          <span className="font-semibold text-slate-300">
+                            Branch:
+                          </span>{" "}
+                          {repository.defaultBranch}
+                        </p>
+                        <p className="text-slate-400">
+                          <span className="font-semibold text-slate-300">
+                            Last Commit:
+                          </span>{" "}
+                          {repository.lastCommit}
+                        </p>
+                        <p className="text-slate-400">
+                          <span className="font-semibold text-slate-300">
+                            Commits Processed:
+                          </span>{" "}
+                          {repository.commitsProcessed}
+                        </p>
+                      </div>
+                    </section>
 
-            {/* Analytics Panel */}
-            {/* Analytics Panel (coming soon) */}
-          </div>
-        </div>
+                    {/* Documentation Panel */}
+                    <section>
+                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                        <FileText className="w-5 h-5 text-blue-400" />
+                        Documentation
+                      </h2>
+                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
+                        <p className="font-mono text-white">
+                          {repository.docsPath.join(", ")}
+                        </p>
+                        <div className="flex items-center gap-2 text-green-400">
+                          <CheckCircle className="w-4 h-4" />
+                          <span>Up-to-date</span>
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* Settings Panel */}
+                    <section>
+                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+                        <Settings className="w-5 h-5 text-blue-400" />
+                        Settings
+                      </h2>
+                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={openOnboarding}
+                        >
+                          Manage Repository
+                        </Button>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </>
+        )}
       </main>
     </div>
   );
 }
+
+export default Dashboard;
