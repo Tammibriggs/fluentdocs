@@ -1,5 +1,8 @@
 # Project general coding guidelines
 
+# Introduction 
+I am building an AI agent that connects to a user GitHub repository, detects code changes on each push event, identifies potentially outdated documentation, generates suggested updates with an LLM, and either auto creates a pull request or just suggests documentation updates allowing users review and apply changes in a dashboard editor. This system makes keeping docs in sync with code simpler for developers and teams.
+
 ## Naming Conventions
 - Use PascalCase for component names, interfaces, and type aliases
 - Use camelCase for variables, object fields, functions, and methods

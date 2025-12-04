@@ -29,7 +29,6 @@ export default function Home() {
   const { data: session } = useSession();
   const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
   const [hasInstallation, setHasInstallation] = useState<boolean | null>(null);
-  const [installationId, setInstallationId] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -40,14 +39,12 @@ export default function Home() {
           if (res.data.message === "Setup complete") {
             setSetupComplete(true);
             setHasInstallation(true);
-            setInstallationId(res.data.data.installationId);
-            router.push("/dashboard");
+            // router.push("/dashboard");
           } else if (res.data.message === "Installation found") {
             setHasInstallation(true);
-            setInstallationId(res.data.data.installationId);
-            router.push(
-              `/dashboard?installation_id=${res.data.data.installationId}`
-            );
+            // router.push(
+            //   `/dashboard?installation_id=${res.data.data.installationId}`
+            // );
           } else {
             setHasInstallation(false);
           }
@@ -168,9 +165,7 @@ export default function Home() {
                 <Button
                   // variant="glow"
                   className="sm:w-auto cursor-pointer whitespace-nowrap bg-green-600 hover:bg-green-700 text-white"
-                  onClick={() =>
-                    router.push(`/onboarding?installation_id=${installationId}`)
-                  }
+                  onClick={() => router.push(`/onboarding`)}
                 >
                   <Github className="w-4 h-4 mr-2" />
                   Continue Setup

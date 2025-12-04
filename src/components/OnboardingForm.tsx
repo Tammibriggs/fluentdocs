@@ -53,7 +53,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [docsPathInput, setDocsPathInput] = useState("");
-  const [automationMode, setAutomationMode] = useState("suggest");
+  const [automationMode, setAutomationMode] = useState("pull-request");
   const [agreed, setAgreed] = useState(!!initialData);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +137,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
     ) {
       setRepo(`${initialData.githubOwner}/${initialData.repoName}`);
       setDocsPathInput(initialData.docsPath?.join(", ") || "");
-      setAutomationMode(initialData.automationMode || "suggest");
+      setAutomationMode(initialData.automationMode || "pull-request");
       setAgreed(true);
     }
   }, [selectedInstallationId, initialData, repositories]);
@@ -425,13 +425,13 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
               <input
                 type="radio"
                 name="automationMode"
-                value="suggest"
-                checked={automationMode === "suggest"}
-                onChange={() => setAutomationMode("suggest")}
+                value="pull-request"
+                checked={automationMode === "pull-request"}
+                onChange={() => setAutomationMode("pull-request")}
                 className="form-radio h-4 w-4 text-blue-600 bg-slate-800 border-slate-600 focus:ring-blue-500 mt-0.5"
               />
               <div>
-                <h4 className="font-semibold text-white">Suggest Edits</h4>
+                <h4 className="font-semibold text-white">Pull Request Mode</h4>
                 <p className="text-sm text-slate-400">
                   AI will create pull requests with suggested documentation
                   updates for you to review and merge.
@@ -442,16 +442,16 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
               <input
                 type="radio"
                 name="automationMode"
-                value="passive"
-                checked={automationMode === "passive"}
-                onChange={() => setAutomationMode("passive")}
+                value="suggest-only"
+                checked={automationMode === "suggest-only"}
+                onChange={() => setAutomationMode("suggest-only")}
                 className="form-radio h-4 w-4 text-blue-600 bg-slate-800 border-slate-600 focus:ring-blue-500 mt-0.5"
               />
               <div>
-                <h4 className="font-semibold text-white">Passive Mode</h4>
+                <h4 className="font-semibold text-white">Suggest Edits Only</h4>
                 <p className="text-sm text-slate-400">
-                  AI will only analyze code and suggest updates in the dashboard
-                  without creating pull requests.
+                  AI will only analyze code and suggest documentation updates in
+                  the dashboard without creating pull requests.
                 </p>
               </div>
             </label>

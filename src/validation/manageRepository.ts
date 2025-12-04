@@ -8,7 +8,7 @@ export const manageRepositorySchema = yup.object({
     .required("At least one documentation source is required"),
   automationMode: yup
     .string()
-    .oneOf(["suggest", "passive"], "Invalid automation mode")
+    .oneOf(["pull-request", "suggest-only"], "Invalid automation mode")
     .required("Automation mode is required"),
   installationId: yup.string().required("Installation ID is required"),
 });

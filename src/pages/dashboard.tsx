@@ -1,12 +1,5 @@
 import Head from "next/head";
-import {
-  GitBranch,
-  CheckCircle,
-  Clock,
-  Settings,
-  FileText,
-  GitPullRequest,
-} from "lucide-react";
+import { GitBranch, CheckCircle, Settings, FileText } from "lucide-react";
 import Button from "../components/Button";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
@@ -15,6 +8,7 @@ import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import { useRouter } from "next/router";
 import OnboardingForm from "@/components/OnboardingForm";
+import RecentActivity from "@/components/RecentActivity";
 
 function Dashboard() {
   const { data: session } = useSession();
@@ -216,31 +210,13 @@ function Dashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Left Column */}
                   <div className="lg:col-span-2 space-y-8">
-                    {/* Suggested Updates Queue */}
-                    <section>
-                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                        <Clock className="w-5 h-5 text-blue-400" />
-                        Suggested Updates Queue
-                      </h2>
-                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
-                        <p className="text-slate-400">
-                          No pending suggestions. Commits will be analyzed here.
-                        </p>
-                      </div>
-                    </section>
-
-                    {/* Pull Requests Panel */}
-                    <section>
-                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                        <GitPullRequest className="w-5 h-5 text-blue-400" />
-                        AI-Generated Pull Requests
-                      </h2>
-                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center">
-                        <p className="text-slate-400">
-                          No pull requests have been created yet.
-                        </p>
-                      </div>
-                    </section>
+                    <RecentActivity
+                      automationMode={
+                        repository.automationMode as
+                          | "pull-request"
+                          | "suggest-only"
+                      }
+                    />
                   </div>
 
                   {/* Right Column */}

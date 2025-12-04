@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export interface IWorkspace extends Document {
   name: string;
   userId: Schema.Types.ObjectId;
-  automationMode: "suggest" | "passive";
+  automationMode: "pull-request" | "suggest-only";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,7 +22,7 @@ const workspaceSchema = new Schema<IWorkspace>(
     },
     automationMode: {
       type: String,
-      enum: ["suggest", "passive"],
+      enum: ["pull-request", "suggest-only"],
       required: true,
     },
   },
