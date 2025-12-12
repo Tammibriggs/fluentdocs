@@ -1,0 +1,578 @@
+// filepath: src/components/diff/TiptapEditor.tsx
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { createLowlight, common } from "lowlight";
+import { marked } from "marked";
+import { DOMParser } from "@tiptap/pm/model";
+import { computeDiff } from "@/utils/diffUtils";
+import {
+  DiffExtension,
+  diffPluginKey,
+  Change,
+  setChangeHandlers,
+} from "@/utils/diff-plugin";
+
+// Initialize lowlight with common languages
+const lowlight = createLowlight(common);
+
+// Utility function to convert markdown to HTML
+const markdownToHtml = (markdown: string): string => {
+  try {
+    return marked(markdown) as string;
+  } catch (error) {
+    console.error("Error converting markdown to HTML:", error);
+    return `<p>${markdown}</p>`;
+  }
+};
+
+function uid() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+function getPlainTextAndMap(doc: any) {
+  const pieces: string[] = [];
+  const positions: number[] = [];
+  const nodeTypes: string[] = []; // Track node types
+
+  doc.descendants((node: any, pos: number) => {
+    if (node.isText) {
+      const text = node.text + " " || "";
+      for (let i = 0; i < text.length; i++) {
+        pieces.push(text[i]);
+        positions.push(pos + i);
+        // Store the parent node type
+        nodeTypes.push(doc.resolve(pos).parent.type.name);
+        console.log(text, doc.resolve(pos).parent.type.name);
+      }
+    }
+  });
+
+  return { text: pieces.join(""), positions, nodeTypes };
+}
+
+interface TiptapEditorProps {
+  content: string;
+  onChange?: (content: string) => void;
+  readOnly?: boolean;
+  isMarkdown?: boolean; // Whether content is in markdown format
+  showDiff?: boolean; // Whether to show diff highlighting
+  originalContent?: string; // Original content to compare against (for diff mode)
+}
+
+// Methods exposed via ref for parent components
+export interface TiptapEditorRef {
+  acceptAllInserts: () => void;
+  discardAllDeletes: () => void;
+  saveAllChanges: () => void;
+}
+
+const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
+  (
+    {
+      content,
+      onChange,
+      readOnly = false,
+      isMarkdown = true,
+      showDiff = false,
+      originalContent,
+    },
+    ref
+  ) => {
+    const editorRef = useRef<any>(null);
+
+    /**
+     * Handles accepting a change:
+     * - For insert: removes decorations but keeps the text
+     * - For delete: inserts the deleted text back into the document
+     */
+    const handleAcceptChange = useCallback(
+      (changeId: string, changeType: "insert" | "delete") => {
+        const currentEditor = editorRef.current;
+        if (!currentEditor) return;
+
+        const pluginState = diffPluginKey.getState(currentEditor.state);
+        if (!pluginState) return;
+
+        if (changeType === "insert") {
+          // For insert: just remove the decoration, keep the text
+          const updatedChanges = pluginState.changes.filter(
+            (change: Change) => change.id !== changeId
+          );
+
+          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+            setChanges: updatedChanges,
+          });
+          currentEditor.view.dispatch(tr);
+        } else if (changeType === "delete") {
+          // For delete: insert the deleted text back into the document
+          const changeToAccept = pluginState.changes.find(
+            (change: Change) =>
+              change.id === changeId && change.type === "delete"
+          );
+
+          if (!changeToAccept) return;
+
+          let tr = currentEditor.state.tr;
+
+          // Insert the deleted text at the specified position
+          tr = tr.insertText(changeToAccept.text, changeToAccept.from);
+
+          // Calculate how the insertion affects other changes' positions
+          const insertionLength = changeToAccept.text.length;
+          const insertionFrom = changeToAccept.from;
+
+          // Update positions of remaining changes and filter out the accepted one
+          const updatedChanges = pluginState.changes
+            .filter((change: Change) => change.id !== changeId)
+            .map((change: Change) => {
+              // Adjust positions for changes that come after the inserted text
+              if (change.from >= insertionFrom) {
+                return {
+                  ...change,
+                  from: change.from + insertionLength,
+                  to: change.to + insertionLength,
+                };
+              }
+              // Adjust 'to' position if the change spans across the insertion point
+              if (change.to > insertionFrom) {
+                return {
+                  ...change,
+                  to: change.to + insertionLength,
+                };
+              }
+              return change;
+            });
+
+          tr = tr.setMeta(diffPluginKey, { setChanges: updatedChanges });
+          currentEditor.view.dispatch(tr);
+        }
+      },
+      []
+    );
+
+    /**
+     * Handles discarding a change:
+     * - For insert: removes both decorations and the text content
+     * - For delete: removes just the widget decoration (text stays removed)
+     */
+    const handleDiscardChange = useCallback(
+      (changeId: string, changeType: "insert" | "delete") => {
+        const currentEditor = editorRef.current;
+        if (!currentEditor) return;
+
+        const pluginState = diffPluginKey.getState(currentEditor.state);
+        if (!pluginState) return;
+
+        if (changeType === "insert") {
+          // For insert: delete the text and remove the decoration
+          const changeToDiscard = pluginState.changes.find(
+            (change: Change) =>
+              change.id === changeId && change.type === "insert"
+          );
+
+          if (!changeToDiscard) return;
+
+          let tr = currentEditor.state.tr;
+
+          // Delete the inserted text from the document
+          tr = tr.delete(changeToDiscard.from, changeToDiscard.to);
+
+          // Calculate how the deletion affects other changes' positions
+          const deletionLength = changeToDiscard.to - changeToDiscard.from;
+          const deletionFrom = changeToDiscard.from;
+
+          // Update positions of remaining changes and filter out the discarded one
+          const updatedChanges = pluginState.changes
+            .filter((change: Change) => change.id !== changeId)
+            .map((change: Change) => {
+              // Adjust positions for changes that come after the deleted text
+              if (change.from >= deletionFrom) {
+                return {
+                  ...change,
+                  from: change.from - deletionLength,
+                  to: change.to - deletionLength,
+                };
+              }
+              // Adjust 'to' position if the change spans across the deletion point
+              if (change.to > deletionFrom) {
+                return {
+                  ...change,
+                  to: change.to - deletionLength,
+                };
+              }
+              return change;
+            });
+
+          tr = tr.setMeta(diffPluginKey, { setChanges: updatedChanges });
+          currentEditor.view.dispatch(tr);
+        } else if (changeType === "delete") {
+          // For delete: just remove the widget decoration, text stays removed
+          const updatedChanges = pluginState.changes.filter(
+            (change: Change) => change.id !== changeId
+          );
+
+          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+            setChanges: updatedChanges,
+          });
+          currentEditor.view.dispatch(tr);
+        }
+      },
+      []
+    );
+
+    // Set up the change handlers when the component mounts
+    useEffect(() => {
+      setChangeHandlers(handleAcceptChange, handleDiscardChange);
+
+      return () => {
+        // Clean up handlers on unmount
+        setChangeHandlers(
+          () => {},
+          () => {}
+        );
+      };
+    }, [handleAcceptChange, handleDiscardChange]);
+
+    // Expose methods to parent components via ref
+    useImperativeHandle(
+      ref,
+      () => ({
+        /**
+         * Accept all inserted text changes - removes decorations but keeps the text
+         */
+        acceptAllInserts: () => {
+          const currentEditor = editorRef.current;
+          if (!currentEditor) return;
+
+          const pluginState = diffPluginKey.getState(currentEditor.state);
+          if (!pluginState) return;
+
+          // Filter out all insert changes (accept them by keeping the text)
+          const updatedChanges = pluginState.changes.filter(
+            (change: Change) => change.type !== "insert"
+          );
+
+          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+            setChanges: updatedChanges,
+          });
+          currentEditor.view.dispatch(tr);
+        },
+
+        /**
+         * Discard all deleted text widgets - removes the widgets (text stays removed)
+         */
+        discardAllDeletes: () => {
+          console.log("reached here");
+          const currentEditor = editorRef.current;
+          if (!currentEditor) return;
+
+          const pluginState = diffPluginKey.getState(currentEditor.state);
+          if (!pluginState) return;
+
+          // Filter out all delete changes (discard them by removing the widgets)
+          const updatedChanges = pluginState.changes.filter(
+            (change: Change) => change.type !== "delete"
+          );
+
+          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+            setChanges: updatedChanges,
+          });
+          currentEditor.view.dispatch(tr);
+        },
+
+        /**
+         * Save all changes - accept all inserts and discard all deletes
+         */
+        saveAllChanges: () => {
+          const currentEditor = editorRef.current;
+          if (!currentEditor) return;
+
+          // Clear all changes (accept inserts by keeping text, discard deletes by removing widgets)
+          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+            setChanges: [],
+          });
+          currentEditor.view.dispatch(tr);
+        },
+      }),
+      []
+    );
+
+    const editor = useEditor({
+      extensions: [
+        StarterKit,
+        Link.configure({
+          openOnClick: false,
+        }),
+        CodeBlockLowlight.configure({
+          lowlight,
+        }),
+        DiffExtension,
+      ],
+      content: markdownToHtml(content),
+      editable: !readOnly,
+      immediatelyRender: false,
+      onCreate: ({ editor }) => {
+        editorRef.current = editor;
+        if (showDiff) {
+          computeDiffs();
+        }
+      },
+      onUpdate: ({ editor }) => {
+        if (onChange) {
+          onChange(editor.getHTML());
+        }
+      },
+    });
+
+    const computeDiffs = () => {
+      if (!editor || !originalContent) return;
+
+      const oldHTML = markdownToHtml(originalContent);
+
+      // Create a temporary DOM element to parse the old HTML
+      const tempDiv = document.createElement("div");
+      tempDiv.innerHTML = oldHTML;
+
+      // Use DOMParser to convert HTML to ProseMirror document
+      const parser = DOMParser.fromSchema(editor.state.schema);
+      const oldDocNode = parser.parse(tempDiv);
+      const newDocNode = editor.state.doc;
+
+      const {
+        text: oldText,
+        positions: oldMap,
+        nodeTypes: oldNodeTypes,
+      } = getPlainTextAndMap(oldDocNode);
+      const { text: newText, positions: newMap } =
+        getPlainTextAndMap(newDocNode);
+
+      const diffs = computeDiff(oldText, newText);
+      const changes: Change[] = [];
+      let oldIndex = 0;
+      let newIndex = 0;
+
+      for (const d of diffs) {
+        const len = d.value.length;
+        if (d.type === "added") {
+          // For added text, mark the range in the new document
+          if (len > 0 && newIndex < newMap.length) {
+            const from = newMap[newIndex];
+            const toIndex = Math.min(newIndex + len - 1, newMap.length - 1);
+            const to = newMap[toIndex] + 1;
+
+            if (from !== undefined && to !== undefined && from < to) {
+              changes.push({
+                id: uid(),
+                type: "insert",
+                from,
+                to,
+                text: d.value,
+              });
+            }
+          }
+          newIndex += len;
+        } else if (d.type === "removed") {
+          // For removed text, insert a widget at the current position
+          if (len > 0) {
+            // Get the node type from the old document
+            const nodeType =
+              oldIndex < oldNodeTypes.length
+                ? oldNodeTypes[oldIndex]
+                : "paragraph";
+
+            const from =
+              newIndex < newMap.length
+                ? newMap[newIndex]
+                : editor.state.doc.content.size;
+            changes.push({
+              id: uid(),
+              type: "delete",
+              from,
+              to: from,
+              text: d.value,
+              nodeType, // Pass the original node type
+            });
+          }
+          oldIndex += len;
+        } else {
+          // Unchanged text
+          oldIndex += len;
+          newIndex += len;
+        }
+      }
+
+      const tr = editor.state.tr.setMeta(diffPluginKey, {
+        setChanges: changes,
+      });
+      editor.view.dispatch(tr);
+    };
+
+    // useEffect(() => {
+    //   if (showDiff) {
+    //     computeDiffs();
+    //   }
+    // }, [content, originalContent, showDiff, editor]);
+
+    const handleBold = useCallback(() => {
+      editor?.chain().focus().toggleBold().run();
+    }, [editor]);
+
+    const handleItalic = useCallback(() => {
+      editor?.chain().focus().toggleItalic().run();
+    }, [editor]);
+
+    const handleHeading = useCallback(
+      (level: 1 | 2 | 3 | 4) => {
+        editor?.chain().focus().toggleHeading({ level }).run();
+      },
+      [editor]
+    );
+
+    const handleBulletList = useCallback(() => {
+      editor?.chain().focus().toggleBulletList().run();
+    }, [editor]);
+
+    const handleOrderedList = useCallback(() => {
+      editor?.chain().focus().toggleOrderedList().run();
+    }, [editor]);
+
+    const handleCodeBlock = useCallback(() => {
+      editor?.chain().focus().toggleCodeBlock().run();
+    }, [editor]);
+
+    if (!editor) {
+      return (
+        <div className="bg-slate-900 rounded-lg p-4 text-slate-400">
+          Loading editor...
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col h-full bg-slate-900 rounded-lg overflow-hidden">
+        {/* Toolbar */}
+        {!readOnly && (
+          <div className="bg-slate-800 border-b border-slate-700 p-3 flex flex-wrap gap-2">
+            <button
+              onClick={handleBold}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("bold")
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Bold (Ctrl+B)"
+            >
+              <strong>B</strong>
+            </button>
+
+            <button
+              onClick={handleItalic}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("italic")
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Italic (Ctrl+I)"
+            >
+              <em>I</em>
+            </button>
+
+            <div className="w-px bg-slate-600"></div>
+
+            <button
+              onClick={() => handleHeading(1)}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("heading", { level: 1 })
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Heading 1"
+            >
+              H1
+            </button>
+
+            <button
+              onClick={() => handleHeading(2)}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("heading", { level: 2 })
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Heading 2"
+            >
+              H2
+            </button>
+
+            <button
+              onClick={() => handleHeading(3)}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("heading", { level: 3 })
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Heading 3"
+            >
+              H3
+            </button>
+
+            <div className="w-px bg-slate-600"></div>
+
+            <button
+              onClick={handleBulletList}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("bulletList")
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Bullet List"
+            >
+              •
+            </button>
+
+            <button
+              onClick={handleOrderedList}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("orderedList")
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Ordered List"
+            >
+              1.
+            </button>
+
+            <button
+              onClick={handleCodeBlock}
+              className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                editor.isActive("codeBlock")
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              }`}
+              title="Code Block"
+            >
+              &lt;&gt;
+            </button>
+          </div>
+        )}
+
+        {/* Editor */}
+        <div className="flex-1 overflow-hidden">
+          <EditorContent editor={editor} className="tiptap-editor h-full" />
+        </div>
+      </div>
+    );
+  }
+);
+
+TiptapEditor.displayName = "TiptapEditor";
+
+export default TiptapEditor;

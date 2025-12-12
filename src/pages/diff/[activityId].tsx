@@ -1,49 +1,102 @@
 import { useRouter } from "next/router";
-import { FC } from "react";
-
-// This is a placeholder for the diff editor page.
-// In a real application, you would fetch activity data based on the ID
-// and render a proper diff editor for the user to review and approve changes.
+import { useEffect, useState, FC } from "react";
+import axios from "axios";
+import DiffEditorLayout from "@/components/diff/DiffEditorLayout";
+import { DocChangeData } from "@/components/diff/types";
 
 const DiffEditorPage: FC = () => {
   const router = useRouter();
   const { activityId } = router.query;
+  const [docChanges, setDocChanges] = useState<DocChangeData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  return (
-    <div className="min-h-screen bg-slate-900 text-white p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4">Diff Editor</h1>
-        <p className="text-slate-400 mb-8">
-          Showing suggested changes for Activity ID:{" "}
-          <span className="font-mono text-blue-400">{activityId}</span>
-        </p>
+  // Fetch activity data and doc changes
+  useEffect(() => {
+    if (!activityId) return;
 
-        <div className="bg-slate-800 rounded-lg p-6">
-          <h2 className="text-xl font-semibold mb-4">
-            Suggested Changes for <span className="font-mono">docs/api.md</span>
-          </h2>
-          <pre className="bg-slate-900 p-4 rounded-md text-sm overflow-x-auto">
-            <code>
-              <span className="text-red-400">
-                - function oldApiMethod() &#123;...&#125;
-              </span>
-              <br />
-              <span className="text-green-400">
-                + function newApiMethod() &#123;...&#125;
-              </span>
-            </code>
-          </pre>
-          <div className="mt-6 flex justify-end gap-4">
-            <button className="px-4 py-2 rounded-md bg-slate-700 hover:bg-slate-600 transition-colors">
-              Edit Suggestion
-            </button>
-            <button className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 transition-colors">
-              Apply & Create Pull Request
-            </button>
-          </div>
+    const fetchActivityData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await axios.get(`/api/diff/activity/${activityId}`);
+        setDocChanges(response.data);
+      } catch (err) {
+        const errorMessage = axios.isAxiosError(err)
+          ? err.response?.data?.message
+          : "Failed to load activity data";
+        setError(errorMessage || "Failed to load activity data");
+        console.error("Error fetching activity:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchActivityData();
+  }, [activityId]);
+
+  // Update a doc change
+  const handleUpdateDocChange = (id: string, data: Partial<DocChangeData>) => {
+    setDocChanges((prev) =>
+      prev.map((doc) => (doc.id === id ? { ...doc, ...data } : doc))
+    );
+  };
+
+  // Create pull request
+  const handleCreatePullRequest = async (docIds: string[]) => {
+    try {
+      const response = await axios.post(
+        `/api/diff/activity/${activityId}/create-pr`,
+        {
+          docIds,
+        }
+      );
+
+      return response.data;
+    } catch (err) {
+      const errorMessage = axios.isAxiosError(err)
+        ? err.response?.data?.message
+        : "Failed to create pull request";
+      throw new Error(errorMessage || "Failed to create pull request");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
+          <p className="text-lg font-medium">
+            Loading documentation changes...
+          </p>
         </div>
       </div>
-    </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <h1 className="text-2xl font-bold mb-4">Error</h1>
+          <p className="text-red-400 mb-6">{error}</p>
+          <button
+            onClick={() => router.push("/dashboard")}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <DiffEditorLayout
+      docChanges={docChanges}
+      onUpdateDocChange={handleUpdateDocChange}
+      onCreatePullRequest={handleCreatePullRequest}
+      activityId={String(activityId)}
+    />
   );
 };
 
