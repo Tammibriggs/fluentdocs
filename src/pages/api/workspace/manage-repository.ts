@@ -8,6 +8,7 @@ import User from "@/models/User";
 import Installation from "@/models/Installation";
 import { manageRepositorySchema } from "@/validation/manageRepository";
 import { getInstallationOctokitRest } from "@/utils/octokitApp";
+import DocEmbedding from "@/models/DocEmbedding";
 
 function hasParentPathConflict(paths: string[]): string[] {
   const normalized = paths.map((p) => p.replace(/^\/+|\/+$/g, ""));
@@ -110,6 +111,15 @@ export default async function handler(
       return res.status(404).json({ message: "Installation not found" });
     }
 
+    const workspace = await Workspace.findOne({
+      _id: workspaceId,
+      userId: session.user.id,
+    });
+
+    if (!workspace) {
+      return res.status(404).json({ message: "Workspace not found" });
+    }
+
     const octokit = await getInstallationOctokitRest(
       installation.githubInstallationId
     );
@@ -137,7 +147,6 @@ export default async function handler(
     const nonExistentPaths: string[] = [];
     for (const path of docsPathArray) {
       try {
-        console.log(path);
         await octokit.repos.getContent({
           owner: installation.githubOwner,
           repo: githubRepoName,
@@ -166,12 +175,9 @@ export default async function handler(
       githubRepoId: repoDetails.id,
     });
     if (!repository) {
-      // Reset workspace: delete other repositories and create a new one
-      const workspace = await Workspace.findOne({ _id: workspaceId });
-      if (!workspace) {
-        return res.status(404).json({ message: "Workspace not found" });
-      }
       await Repository.deleteMany({ workspaceId: workspace._id });
+      await DocEmbedding.deleteMany({ workspaceId: workspace._id });
+
       workspace.automationMode = automationMode;
       await workspace.save();
       const newRepository = new Repository({
@@ -191,10 +197,6 @@ export default async function handler(
       });
     }
 
-    const workspace = await Workspace.findById(repository.workspaceId);
-    if (!workspace) {
-      return res.status(404).json({ message: "Workspace not found" });
-    }
     workspace.automationMode = automationMode;
     await workspace.save();
 

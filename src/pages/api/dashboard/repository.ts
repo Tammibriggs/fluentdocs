@@ -64,6 +64,7 @@ export default async function handler(
       commitsProcessed: 0, // Placeholder, replace with real value
       installationId: installation.githubInstallationId, // Add installationId to response
       automationMode: workspace.automationMode,
+      status: repository.status,
     });
   } catch (e) {
     console.error("Failed to fetch repository data:", e);

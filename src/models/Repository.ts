@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface IRepository extends Document {
   workspaceId: Schema.Types.ObjectId;
+  userId: Schema.Types.ObjectId;
   installationId: Schema.Types.ObjectId;
   githubRepoId: number;
   name: string;
@@ -9,6 +10,7 @@ export interface IRepository extends Document {
   ownerType: "user" | "organization";
   docsPath: string[];
   defaultBranch: string;
+  status: "active" | "deleted";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +20,11 @@ const repositorySchema = new Schema<IRepository>(
     workspaceId: {
       type: Schema.Types.ObjectId,
       ref: "Workspace",
+      required: true,
+    },
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
       required: true,
     },
     installationId: {
@@ -30,6 +37,7 @@ const repositorySchema = new Schema<IRepository>(
       required: true,
       unique: true,
     },
+    // GitHub repository name
     name: {
       type: String,
       required: true,
@@ -49,6 +57,12 @@ const repositorySchema = new Schema<IRepository>(
     },
     defaultBranch: {
       type: String,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["active", "deleted"],
+      default: "active",
       required: true,
     },
   },

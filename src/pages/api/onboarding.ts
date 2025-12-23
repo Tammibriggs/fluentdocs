@@ -167,6 +167,7 @@ export default async function handler(
 
     const newRepository = new Repository({
       workspaceId: newWorkspace._id,
+      userId: user._id,
       installationId: installation._id,
       githubRepoId: repoDetails.id,
       name: repoDetails.name,

@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface IDocChange extends Document {
-  docPath: string;
+  docFilePath: string;
   originalDoc: string;
   suggestedDoc: string;
   finalDoc?: string;
@@ -13,7 +13,7 @@ export interface IDocChange extends Document {
 
 const docChangeSchema = new Schema<IDocChange>(
   {
-    docPath: {
+    docFilePath: {
       type: String,
       required: true,
     },

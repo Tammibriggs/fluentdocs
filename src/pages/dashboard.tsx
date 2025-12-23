@@ -1,5 +1,11 @@
 import Head from "next/head";
-import { GitBranch, CheckCircle, Settings, FileText } from "lucide-react";
+import {
+  GitBranch,
+  CheckCircle,
+  Settings,
+  FileText,
+  AlertCircle,
+} from "lucide-react";
 import Button from "../components/Button";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
@@ -24,6 +30,7 @@ function Dashboard() {
     lastCommit: string;
     commitsProcessed: number;
     installationId: string;
+    status: "active" | "deleted";
   } | null>(null);
   const [installationId, setInstallationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -207,6 +214,42 @@ function Dashboard() {
                 <h1 className="text-3xl font-bold text-white mb-8">
                   Dashboard
                 </h1>
+
+                {repository.status === "deleted" && (
+                  <div className="mb-8 bg-red-950/40 border border-red-900/60 rounded-lg p-6 flex gap-4">
+                    <AlertCircle className="w-6 h-6 text-red-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-lg font-semibold text-red-300 mb-2">
+                        Repository No Longer Monitored
+                      </h3>
+                      <p className="text-red-200 text-sm mb-3">
+                        The repository{" "}
+                        <span className="font-mono font-semibold">
+                          {repository.githubOwner}/{repository.name}
+                        </span>{" "}
+                        is no longer being monitored. This could have happened
+                        because:
+                      </p>
+                      <ul className="text-red-200 text-sm space-y-1 ml-4 list-disc">
+                        <li>The repository was deleted on GitHub</li>
+                        <li>The GitHub App was uninstalled</li>
+                        <li>
+                          The repository was removed from the GitHub App
+                          installation
+                        </li>
+                        <li>You no longer have access to the repository</li>
+                      </ul>
+                      {/* <Button
+                        variant="outline"
+                        className="mt-4 border-red-700 text-red-300 hover:bg-red-950/30"
+                        onClick={openOnboarding}
+                      >
+                        Add a New Repository
+                      </Button> */}
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Left Column */}
                   <div className="lg:col-span-2 space-y-8">
