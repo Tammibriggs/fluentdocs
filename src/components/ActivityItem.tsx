@@ -2,6 +2,7 @@ import React from "react";
 import {
   GitPullRequest,
   Lightbulb,
+  Loader,
   Icon as LucideIcon,
   ChevronDown,
 } from "lucide-react";
@@ -13,9 +14,8 @@ export interface Activity {
   id: string;
   automationMode: "pull-request" | "suggest-only";
   title: string;
-  description: string;
+  summary: string;
   timestamp: string;
-  link?: string;
   status: "pending" | "processing" | "completed" | "failed";
   details: {
     codeChanges: {
@@ -46,6 +46,10 @@ const STATUS_STYLES = {
   failed: "text-red-400",
 };
 
+// Helper to truncate long text for compact list items
+const truncate = (text: string, length = 200) =>
+  text && text.length > length ? text.slice(0, length) + "…" : text;
+
 const ActivityItem: FC<{
   activity: Activity;
 }> = ({ activity }) => {
@@ -55,11 +59,26 @@ const ActivityItem: FC<{
       : ICONS["suggestion"];
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // When pending or processing, the item should be non-expandable and show a loader
+  const isLocked =
+    activity.status === "pending" || activity.status === "processing";
+
+  // Whether this activity detected any outdated documentation files
+  const hasOutdatedDocs =
+    activity.details &&
+    activity.details.outdatedDocs &&
+    activity.details.outdatedDocs.length > 0;
+
   return (
     <div className="border-b border-slate-800 last:border-b-0">
       <div
-        className="flex items-start gap-4 p-4 cursor-pointer hover:bg-slate-800/50 transition-colors"
-        onClick={() => setIsExpanded(!isExpanded)}
+        className={`flex items-start gap-4 p-4 ${
+          isLocked ? "cursor-default" : "cursor-pointer hover:bg-slate-800/50"
+        } transition-colors`}
+        onClick={() => {
+          if (!isLocked) setIsExpanded(!isExpanded);
+        }}
+        aria-disabled={isLocked}
       >
         <div className="bg-slate-800 p-2 rounded-full">
           <Icon className="w-5 h-5 text-slate-400" />
@@ -69,14 +88,25 @@ const ActivityItem: FC<{
             <h4 className="font-semibold text-white">{activity.title}</h4>
             <span className="text-xs text-slate-500 flex items-center gap-2">
               {activity.timestamp}
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${
-                  isExpanded ? "rotate-180" : ""
-                }`}
-              />
+              {/* Show chevron when expandable, otherwise show a small loader */}
+              {!isLocked ? (
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${
+                    isExpanded ? "rotate-180" : ""
+                  }`}
+                />
+              ) : (
+                <Loader className="w-4 h-4 text-slate-400 animate-spin" />
+              )}
             </span>
           </div>
-          <p className="text-sm text-slate-400 mt-1">{activity.description}</p>
+          <p
+            className="text-sm text-slate-400 mt-1"
+            title={activity.summary}
+            aria-label={activity.summary}
+          >
+            {truncate(activity.summary, 200)}
+          </p>
           <div className="flex items-center justify-between mt-2">
             <span
               className={`text-xs font-medium capitalize ${
@@ -85,34 +115,43 @@ const ActivityItem: FC<{
             >
               {activity.status}
             </span>
-            {/* Action Button: Show before expansion, based on automationMode */}
-            {activity.automationMode === "pull-request" ? (
-              <a
-                href={activity.details.pullRequestUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-blue-600 hover:bg-blue-500 text-white shadow transition-colors"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <GitPullRequest className="w-4 h-4 mr-1" />
-                View Pull Request
-              </a>
+            {/* Action Button: hidden while pending/processing or when no outdated docs detected */}
+            {!isLocked && hasOutdatedDocs ? (
+              activity.automationMode === "pull-request" ? (
+                <a
+                  href={activity.details.pullRequestUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-blue-600 hover:bg-blue-500 text-white shadow transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <GitPullRequest className="w-4 h-4 mr-1" />
+                  View Pull Request
+                </a>
+              ) : (
+                <button
+                  className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-slate-700 hover:bg-slate-600 text-white transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    window.location.href = `/diff/${activity.id}`;
+                  }}
+                >
+                  <Lightbulb className="w-4 h-4 mr-1" />
+                  View Suggestions
+                </button>
+              )
             ) : (
-              <button
-                className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-slate-700 hover:bg-slate-600 text-white transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.location.href = `/diff/${activity.id}`;
-                }}
-              >
-                <Lightbulb className="w-4 h-4 mr-1" />
-                View Suggestions
-              </button>
+              // Informational text when there are no outdated docs (and not locked)
+              !isLocked && (
+                <p className="text-xs text-slate-500">
+                  No documentation became outdated
+                </p>
+              )
             )}
           </div>
         </div>
       </div>
-      {isExpanded && <ActivityDetails activity={activity} />}
+      {isExpanded && !isLocked && <ActivityDetails activity={activity} />}
     </div>
   );
 };

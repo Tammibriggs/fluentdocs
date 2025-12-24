@@ -13,6 +13,8 @@ export interface IChangeEvent extends Document {
   repoId: Schema.Types.ObjectId;
   branch: string;
   commits: ICommitInfo[];
+  outdatedDocs: Array<string>;
+  summary: string;
   status: "pending" | "processing" | "completed" | "failed";
   automationMode: "pull-request" | "suggest-only";
   type: "doc-only" | "code-only" | "mixed";
@@ -37,6 +39,7 @@ const changeEventSchema = new Schema<IChangeEvent>(
       required: true,
     },
     commits: {
+      // Stores commits as is without tracking file history.
       type: [
         {
           sha: {
@@ -62,6 +65,13 @@ const changeEventSchema = new Schema<IChangeEvent>(
         },
       ],
       default: [],
+    },
+    outdatedDocs: {
+      type: [String],
+      default: [],
+    },
+    summary: {
+      type: String,
     },
     status: {
       type: String,

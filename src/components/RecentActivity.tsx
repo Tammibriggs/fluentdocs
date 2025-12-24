@@ -1,79 +1,13 @@
-import { useState, FC } from "react";
+import { useState, FC, useEffect, useCallback, useRef } from "react";
+import axios from "axios";
 import ActivityItem, { Activity } from "./ActivityItem";
-import { GitPullRequest, Lightbulb } from "lucide-react";
-
-// Mock data for demonstration purposes
-const MOCK_ACTIVITIES: Activity[] = [
-  {
-    id: "1",
-    automationMode: "pull-request",
-    title: "Docs: Update README.md",
-    description: "AI-generated pull request to improve documentation clarity.",
-    timestamp: "2 hours ago",
-    link: "https://github.com/example/repo/pull/123",
-    status: "completed",
-    details: {
-      codeChanges: {
-        added: ["src/utils/newUtil.ts"],
-        modified: ["src/components/Button.tsx", "README.md"],
-        deleted: [],
-      },
-      outdatedDocs: ["docs/button-component.md", "docs/readme-guide.md"],
-      issues: [
-        {
-          codeReference: "Button.tsx:L23",
-          docFile: "docs/button-component.md",
-          issueSummary: "New 'variant' prop not documented.",
-          suggestedStatus: "Needs update",
-        },
-      ],
-      pullRequestUrl: "https://github.com/example/repo/pull/123",
-    },
-  },
-  {
-    id: "2",
-    automationMode: "suggest-only",
-    title: "Suggest Edit for api.ts",
-    description: "A new function `getUser` is missing documentation.",
-    timestamp: "1 day ago",
-    status: "pending",
-    details: {
-      codeChanges: {
-        added: ["src/api/getUser.ts"],
-        modified: [],
-        deleted: [],
-      },
-      outdatedDocs: ["docs/api-reference.md"],
-      issues: [
-        {
-          codeReference: "getUser.ts:L10",
-          docFile: "docs/api-reference.md",
-          issueSummary: "Function `getUser` is not documented.",
-          suggestedStatus: "Missing section",
-        },
-      ],
-    },
-  },
-  {
-    id: "4",
-    automationMode: "pull-request",
-    title: "Docs: Add guide for new feature",
-    description: "Created a new guide for the billing section.",
-    timestamp: "4 days ago",
-    link: "#",
-    status: "completed",
-    details: {
-      codeChanges: {
-        added: ["docs/billing.md"],
-        modified: [],
-        deleted: [],
-      },
-      outdatedDocs: [],
-      issues: [],
-      pullRequestUrl: "https://github.com/example/repo/pull/121",
-    },
-  },
-];
+import { GitPullRequest, Lightbulb, Loader } from "lucide-react";
+import {
+  useChangeEventStream,
+  useWorkspaceStream,
+  SSEProgress,
+  WorkspaceNotification,
+} from "@/hooks/useSSEStream";
 
 type FilterType = "all" | "pull-request" | "suggest-only";
 
@@ -93,11 +27,112 @@ function RecentActivity({
   automationMode: "pull-request" | "suggest-only";
 }) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
+  // Track change event streams that are currently active (for pending/processing items)
+  const workspaceIdRef = useRef<string | null>(null);
+
+  // Fetch initial change events
+  useEffect(() => {
+    const fetchChangeEvents = async () => {
+      try {
+        setLoading(true);
+        const response = await axios.get("/api/dashboard/change-events");
+        setActivities(response.data.changeEvents);
+        workspaceIdRef.current = response.data.workspaceId;
+        setError(null);
+      } catch (err) {
+        console.error("Error fetching change events:", err);
+        setError("Failed to load change events");
+        setActivities([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchChangeEvents();
+  }, []);
+
+  // Handle new change event notifications from workspace stream
+  const handleNewChangeEvent = useCallback(
+    ({ payload: notification }: WorkspaceNotification) => {
+      console.log("[RecentActivity] New change event:", notification);
+
+      // Only handle the specific new change event notification
+      if (notification.type !== "new_change_event") return;
+
+      const changeEventId = notification?.data?.changeEventId;
+      if (!changeEventId) return;
+
+      // Update workspaceIdRef if provided in the notification
+      if ((notification as any).workspace_id) {
+        workspaceIdRef.current = (notification as any).workspace_id;
+      }
+
+      // Fetch the specific change event and add it if not already present
+      (async () => {
+        try {
+          const res = await axios.get(
+            `/api/dashboard/change-events/${changeEventId}`
+          );
+          // backend might return { changeEvent } or the change event directly
+          const fetched = res.data?.changeEvent ?? res.data;
+          if (!fetched || !fetched.id) return;
+
+          setActivities((prev) => {
+            // Avoid duplicates
+            if (prev.some((a) => a.id === fetched.id)) return prev;
+            // Prepend the new event
+            return [fetched, ...prev];
+          });
+        } catch (err) {
+          console.error(
+            `[RecentActivity] Failed to fetch change event ${changeEventId}:`,
+            err
+          );
+        }
+      })();
+    },
+    []
+  );
+
+  // Handle progress updates for a specific change event
+  const handleProgressUpdate = useCallback(
+    (changeEventId: string, progress: SSEProgress) => {
+      console.log(`[RecentActivity] Progress for ${changeEventId}:`, progress);
+
+      setActivities((prev) =>
+        prev.map((activity) => {
+          if (activity.id === changeEventId) {
+            return {
+              ...activity,
+              summary: progress.message,
+              status: progress.status as
+                | "pending"
+                | "processing"
+                | "completed"
+                | "failed",
+            };
+          }
+          return activity;
+        })
+      );
+    },
+    []
+  );
+
+  // Connect to workspace stream for new events
+  useWorkspaceStream(workspaceIdRef.current, handleNewChangeEvent, (err) =>
+    console.error("[RecentActivity] Workspace stream error:", err)
+  );
+
+  // Filter activities based on selected filter
   const filteredActivities =
     activeFilter === "all"
-      ? MOCK_ACTIVITIES
-      : MOCK_ACTIVITIES.filter(
+      ? activities
+      : activities.filter(
           (activity) => activity.automationMode === activeFilter
         );
 
@@ -139,9 +174,25 @@ function RecentActivity({
         </div>
       </div>
       <div className="bg-slate-900 border border-slate-800 rounded-lg">
-        {filteredActivities.length > 0 ? (
+        {loading ? (
+          <div className="p-6 text-center flex items-center justify-center gap-2">
+            <Loader className="w-4 h-4 animate-spin" />
+            <p className="text-slate-400">Loading change events...</p>
+          </div>
+        ) : error ? (
+          <div className="p-6 text-center">
+            <p className="text-red-400">{error}</p>
+          </div>
+        ) : filteredActivities.length > 0 ? (
           filteredActivities.map((activity) => (
-            <ActivityItem key={activity.id} activity={activity} />
+            <ActivityItemWithStream
+              key={activity.id}
+              activity={activity}
+              workspaceId={workspaceIdRef.current}
+              onProgressUpdate={(progress) =>
+                handleProgressUpdate(activity.id, progress)
+              }
+            />
           ))
         ) : (
           <div className="p-6 text-center">
@@ -153,6 +204,31 @@ function RecentActivity({
       </div>
     </section>
   );
+}
+
+/**
+ * Wrapper component that manages SSE stream for an individual activity
+ */
+function ActivityItemWithStream({
+  activity,
+  workspaceId,
+  onProgressUpdate,
+}: {
+  activity: Activity;
+  workspaceId: string | null;
+  onProgressUpdate: (progress: SSEProgress) => void;
+}) {
+  const shouldStream =
+    activity.status === "pending" || activity.status === "processing";
+
+  // Only subscribe to stream if item is pending or processing
+  useChangeEventStream(
+    shouldStream ? activity.id : null,
+    onProgressUpdate,
+    (err) => console.error(`Error on stream for ${activity.id}:`, err)
+  );
+
+  return <ActivityItem activity={activity} />;
 }
 
 export default RecentActivity;

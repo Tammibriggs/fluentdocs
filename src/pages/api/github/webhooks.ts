@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { Webhooks, EmitterWebhookEvent } from "@octokit/webhooks";
 import { Client } from "@upstash/qstash";
+import { trackFileHistory } from "@/utils/trackFileHistory";
 import dbConnect from "../../../utils/dbConnect";
 import Installation from "../../../models/Installation";
 import Repository from "@/models/Repository";
@@ -33,92 +34,6 @@ const getRawBody = (req: NextApiRequest): Promise<Buffer> => {
     req.on("error", reject);
   });
 };
-
-/**
- * Tracks file history across commits to determine final state
- * Returns final state of files after processing all commits
- */
-function trackFileHistory(
-  commitsInfo: Array<{
-    sha: string;
-    message: string;
-    added: string[];
-    modified: string[];
-    removed: string[];
-  }>
-) {
-  const fileStates = new Map<
-    string,
-    {
-      initialAction: "added" | "modified" | "removed";
-      wasRemoved: boolean;
-    }
-  >();
-
-  // Process commits in order to track file history
-  for (const commit of commitsInfo) {
-    for (const file of commit.added) {
-      if (!fileStates.has(file)) {
-        fileStates.set(file, {
-          initialAction: "added",
-          wasRemoved: false,
-        });
-      } else {
-        // File is being added back after being removed
-        const state = fileStates.get(file)!;
-        state.wasRemoved = false;
-      }
-    }
-
-    for (const file of commit.modified) {
-      if (!fileStates.has(file)) {
-        fileStates.set(file, {
-          initialAction: "modified",
-          wasRemoved: false,
-        });
-      }
-    }
-
-    for (const file of commit.removed) {
-      const state = fileStates.get(file);
-      if (state) {
-        state.wasRemoved = true;
-      } else {
-        // File was removed without being added/modified in this push
-        fileStates.set(file, {
-          initialAction: "removed",
-          wasRemoved: true,
-        });
-      }
-    }
-  }
-
-  // Determine final state of each file
-  const filesAdded: string[] = [];
-  const filesModified: string[] = [];
-  const filesRemoved: string[] = [];
-
-  for (const [file, state] of fileStates) {
-    // Skip files that were added then removed
-    if (state.initialAction === "added" && state.wasRemoved) {
-      continue;
-    }
-
-    if (state.wasRemoved) {
-      filesRemoved.push(file);
-    } else if (state.initialAction === "added") {
-      filesAdded.push(file);
-    } else {
-      filesModified.push(file);
-    }
-  }
-
-  return {
-    filesAdded,
-    filesModified,
-    filesRemoved,
-  };
-}
 
 export default async function handler(
   req: NextApiRequest,
@@ -376,7 +291,7 @@ export default async function handler(
 
             // Push to QStash for processing by the external agent
             try {
-              const agentUrl = process.env.FLUENTDOCS_AGENT_URL;
+              const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL;
               if (!agentUrl) {
                 throw new Error(
                   "FLUENTDOCS_AGENT_URL environment variable is not set"

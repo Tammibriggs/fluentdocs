@@ -63,36 +63,49 @@ const ActivityDetails: FC<ActivityDetailsProps> = ({ activity }) => {
         <h5 className="font-semibold text-white mb-2">
           Outdated Documentation
         </h5>
-        <p className="text-sm text-slate-400">
-          {activity.details.outdatedDocs.join(", ")}
-        </p>
+        {activity.details.outdatedDocs &&
+        activity.details.outdatedDocs.length > 0 ? (
+          <p className="text-sm text-slate-400">
+            {activity.details.outdatedDocs.join(", ")}
+          </p>
+        ) : (
+          <p className="text-sm text-slate-400">
+            No documentation files were detected as outdated for this change.
+          </p>
+        )}
       </div>
 
-      {/* Documentation Issues Table */}
+      {/* Documentation Issues */}
       <div>
         <h5 className="font-semibold text-white mb-2">Documentation Issues</h5>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-800 text-slate-300">
-              <tr>
-                <th className="p-2">Code Reference</th>
-                <th className="p-2">Documentation File</th>
-                <th className="p-2">Issue Summary</th>
-                <th className="p-2">Suggested Status</th>
-              </tr>
-            </thead>
-            <tbody className="text-slate-400">
-              {activity.details.issues.map((issue, index) => (
-                <tr key={index} className="border-b border-slate-800">
-                  <td className="p-2 font-mono">{issue.codeReference}</td>
-                  <td className="p-2 font-mono">{issue.docFile}</td>
-                  <td className="p-2">{issue.issueSummary}</td>
-                  <td className="p-2">{issue.suggestedStatus}</td>
+        {activity.details.issues && activity.details.issues.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-800 text-slate-300">
+                <tr>
+                  <th className="p-2">Code Reference</th>
+                  <th className="p-2">Documentation File</th>
+                  <th className="p-2">Issue Summary</th>
+                  <th className="p-2">Suggested Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="text-slate-400">
+                {activity.details.issues.map((issue, index) => (
+                  <tr key={index} className="border-b border-slate-800">
+                    <td className="p-2 font-mono">{issue.codeReference}</td>
+                    <td className="p-2 font-mono">{issue.docFile}</td>
+                    <td className="p-2">{issue.issueSummary}</td>
+                    <td className="p-2">{issue.suggestedStatus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-400">
+            No documentation issues were detected.
+          </p>
+        )}
       </div>
 
       {/* Actions */}

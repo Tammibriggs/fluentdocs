@@ -66,6 +66,7 @@ function Dashboard() {
 
   // Fetch repository on initial mount
   useEffect(() => {
+    console.log("Reached");
     const fetchInitialRepository = async () => {
       setLoading(true);
       try {
@@ -217,7 +218,7 @@ function Dashboard() {
 
                 {repository.status === "deleted" && (
                   <div className="mb-8 bg-red-950/40 border border-red-900/60 rounded-lg p-6 flex gap-4">
-                    <AlertCircle className="w-6 h-6 text-red-400 flex-shrink-0 mt-0.5" />
+                    <AlertCircle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
                     <div>
                       <h3 className="text-lg font-semibold text-red-300 mb-2">
                         Repository No Longer Monitored
