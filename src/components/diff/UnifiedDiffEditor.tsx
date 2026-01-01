@@ -23,7 +23,7 @@ const UnifiedDiffEditor = forwardRef<TiptapEditorRef, UnifiedDiffEditorProps>(
               <TiptapEditor
                 ref={ref}
                 key={docChange.id} // <-- Add this line!
-                content={docChange.finalDoc ?? docChange.suggestedDoc}
+                content={docChange.suggestedDoc}
                 originalContent={docChange.originalDoc}
                 showDiff={true}
                 onChange={onContentChange}

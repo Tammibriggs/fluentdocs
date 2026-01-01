@@ -1,6 +1,6 @@
 // filepath: src/components/diff/FileNavigationPanel.tsx
 import { FC, useEffect, useState, ReactElement } from "react";
-import { Search, ChevronDown, ChevronLeft } from "lucide-react";
+import { Search, ChevronDown, ChevronLeft, X } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import { DocChangeData } from "./types";
 import Image from "next/image";
@@ -10,12 +10,16 @@ interface FileNavigationPanelProps {
   docChanges: DocChangeData[];
   currentDocId: string;
   onSelectDoc: (id: string) => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 const FileNavigationPanel: FC<FileNavigationPanelProps> = ({
   docChanges,
   currentDocId,
   onSelectDoc,
+  isOpen,
+  onClose,
 }) => {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
@@ -164,28 +168,40 @@ const FileNavigationPanel: FC<FileNavigationPanelProps> = ({
   };
 
   return (
-    <div className="w-80 bg-slate-800 border-r border-slate-700 flex shrink-0 pt-4 flex-col">
-      <div className="bg-slate-800 border-b border-slate-700 py-4 flex ">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center  gap-2 px-3 py-2 rounded-lg hover:bg-slate-700 transition-colors text-slate-300 hover:text-white"
-          title="Go back to previous page"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div
-          className="flex cursor-pointer items-center gap-3"
-          onClick={() => router.push("/")}
-        >
-          <Image
-            src="/fluent-docs-icon.png"
-            alt="Fluent Docs"
-            width={32}
-            height={32}
-            className="w-8 h-8"
-          />
-          <h1 className="text-lg font-semibold text-white">FluentDocs</h1>
+    <div
+      className={`fixed inset-y-0 left-0 z-50 w-80 bg-slate-800 border-r border-slate-700 flex shrink-0 pt-4 flex-col transition-transform duration-300 lg:relative lg:translate-x-0 ${
+        isOpen ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
+      <div className="bg-slate-800 border-b border-slate-700 py-4 flex items-center justify-between pr-4">
+        <div className="flex">
+          <button
+            onClick={() => router.back()}
+            className="flex items-center  gap-2 px-3 py-2 rounded-lg hover:bg-slate-700 transition-colors text-slate-300 hover:text-white"
+            title="Go back to previous page"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div
+            className="flex cursor-pointer items-center gap-3"
+            onClick={() => router.push("/")}
+          >
+            <Image
+              src="/fluent-docs-icon.png"
+              alt="Fluent Docs"
+              width={32}
+              height={32}
+              className="w-8 h-8"
+            />
+            <h1 className="text-lg font-semibold text-white">FluentDocs</h1>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          className="lg:hidden p-2 text-slate-400 hover:text-white"
+        >
+          <X size={20} />
+        </button>
       </div>
       {/* Header */}
       <div className="p-4  border-slate-700">

@@ -53,7 +53,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [docsPathInput, setDocsPathInput] = useState("");
-  const [automationMode, setAutomationMode] = useState("pull-request");
+  const [automationMode, setAutomationMode] = useState("suggest-only");
   const [agreed, setAgreed] = useState(!!initialData);
   const [error, setError] = useState<string | null>(null);
 
@@ -425,6 +425,24 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
               <input
                 type="radio"
                 name="automationMode"
+                value="suggest-only"
+                checked={automationMode === "suggest-only"}
+                onChange={() => setAutomationMode("suggest-only")}
+                className="form-radio h-4 w-4 text-blue-600 bg-slate-800 border-slate-600 focus:ring-blue-500 mt-0.5"
+              />
+              <div>
+                <h4 className="font-semibold text-white">Suggest Edits Only</h4>
+                <p className="text-sm text-slate-400">
+                  AI will only analyze code and suggest documentation updates
+                  which can then be reviewed in the Diff editor before creating
+                  a pull request.
+                </p>
+              </div>
+            </label>
+            <label className="flex items-start gap-3 p-4 rounded-md border border-slate-700 cursor-pointer hover:border-slate-600 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-900/20 transition-all">
+              <input
+                type="radio"
+                name="automationMode"
                 value="pull-request"
                 checked={automationMode === "pull-request"}
                 onChange={() => setAutomationMode("pull-request")}
@@ -435,23 +453,6 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
                 <p className="text-sm text-slate-400">
                   AI will create pull requests with suggested documentation
                   updates for you to review and merge.
-                </p>
-              </div>
-            </label>
-            <label className="flex items-start gap-3 p-4 rounded-md border border-slate-700 cursor-pointer hover:border-slate-600 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-900/20 transition-all">
-              <input
-                type="radio"
-                name="automationMode"
-                value="suggest-only"
-                checked={automationMode === "suggest-only"}
-                onChange={() => setAutomationMode("suggest-only")}
-                className="form-radio h-4 w-4 text-blue-600 bg-slate-800 border-slate-600 focus:ring-blue-500 mt-0.5"
-              />
-              <div>
-                <h4 className="font-semibold text-white">Suggest Edits Only</h4>
-                <p className="text-sm text-slate-400">
-                  AI will only analyze code and suggest documentation updates in
-                  the dashboard without creating pull requests.
                 </p>
               </div>
             </label>

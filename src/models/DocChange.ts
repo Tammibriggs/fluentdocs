@@ -1,11 +1,15 @@
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface IDocChange extends Document {
-  docFilePath: string;
-  originalDoc: string;
-  suggestedDoc: string;
-  finalDoc?: string;
+  changeEventId: Schema.Types.ObjectId;
+  workspaceId: Schema.Types.ObjectId;
+  filePath: string;
+  originalContent: string;
+  suggestedContent: string;
+  finalContent: string;
   diffSummary: string;
+  patches: Array<{ search: string; replace: string }>;
+  affectedChunks: Array<number>;
   status: "pending" | "edited" | "reviewed" | "ready" | "applied";
   createdAt: Date;
   updatedAt: Date;
@@ -13,23 +17,48 @@ export interface IDocChange extends Document {
 
 const docChangeSchema = new Schema<IDocChange>(
   {
-    docFilePath: {
+    changeEventId: {
+      type: Schema.Types.ObjectId,
+      ref: "ChangeEvent",
+      required: true,
+    },
+    workspaceId: {
+      type: Schema.Types.ObjectId,
+      ref: "Workspace",
+      required: true,
+    },
+    filePath: {
       type: String,
       required: true,
     },
-    originalDoc: {
+    originalContent: {
       type: String,
       required: true,
     },
-    suggestedDoc: {
+    suggestedContent: {
       type: String,
       required: true,
     },
-    finalDoc: {
+    finalContent: {
       type: String,
     },
     diffSummary: {
       type: String,
+      required: true,
+      default: "",
+    },
+    patches: {
+      type: [
+        {
+          search: String,
+          replace: String,
+        },
+      ],
+      required: true,
+      default: [],
+    },
+    affectedChunks: {
+      type: [Number],
       required: true,
     },
     status: {

@@ -80,6 +80,7 @@ export default async function handler(
             deleted: filesRemoved,
           },
           outdatedDocs: event.outdatedDocs,
+          potentiallyOutdatedDocs: event.potentiallyOutdatedDocs,
           issues: [],
         },
       };

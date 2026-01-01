@@ -62,9 +62,9 @@ export default function Home() {
         <title>FluentDocs: Automated Docs That Never Get Outdated</title>
       </Head>
       {/* Navbar */}
-      <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/50">
+      <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-3 group">
             <Image
               src="/fluent-docs-icon.png"
               alt="FluentDocs Icon"
@@ -75,55 +75,56 @@ export default function Home() {
               FluentDocs
             </span>
           </Link>
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-8">
             <a
               href="#features"
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+              className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
             >
               Features
             </a>
             <a
               href="#how-it-works"
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+              className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
             >
               Integration
             </a>
             <a
               href="#benefits"
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+              className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
             >
               Benefits
             </a>
           </div>
           {session ? (
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-slate-400 hidden sm:block">
-                Welcome, {session.user?.name}
-              </span>
-              <Image
-                src={session.user?.image || "/default-avatar.png"}
-                alt="User Avatar"
-                width={32}
-                height={32}
-                className="rounded-full"
-              />
+            <div className="flex items-center gap-6">
+              <div className="hidden md:flex items-center gap-3 px-3 py-1.5 bg-slate-900/50 rounded-full border border-slate-800/50">
+                <Image
+                  src={session.user?.image || "/default-avatar.png"}
+                  alt="User Avatar"
+                  width={24}
+                  height={24}
+                  className="rounded-full ring-1 ring-slate-700"
+                />
+                <span className="text-xs font-medium text-slate-300">
+                  {session.user?.name}
+                </span>
+              </div>
               <Button
                 variant="outline"
                 onClick={() => signOut()}
-                className="px-4! py-2! text-sm! hidden sm:flex"
+                className="px-4! py-2! text-xs! font-semibold! border-slate-800! hover:bg-slate-900!"
               >
-                <LogOut className="w-4 h-4 mr-2" />
                 Sign Out
               </Button>
             </div>
           ) : (
             <Button
               variant="outline"
-              className="px-4! py-2! text-sm! hidden sm:flex"
+              className="px-4! py-2! text-xs! font-semibold! border-slate-800! hover:bg-slate-900!"
               onClick={() => signIn("github")}
             >
               <Github className="w-4 h-4 mr-2" />
-              Sign In with GitHub
+              Sign In
             </Button>
           )}
         </div>

@@ -196,9 +196,16 @@ const showButtonsForChange = (view: EditorView, changeId: string) => {
 
   if (buttonContainer && insertedText) {
     const rect = insertedText.getBoundingClientRect();
+    // Check if we are inside a frontmatter block
+    const isFrontmatter = insertedText.closest('[data-type="frontmatter"]');
+
     buttonContainer.style.top = `${rect.top - 36}px`;
     buttonContainer.style.left = `${rect.left}px`;
     buttonContainer.style.display = "flex";
+
+    if (isFrontmatter) {
+      buttonContainer.style.zIndex = "10001"; // Ensure it's above frontmatter header
+    }
   }
 };
 

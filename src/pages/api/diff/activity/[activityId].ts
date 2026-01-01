@@ -30,9 +30,7 @@ export default async function handler(
     await dbConnect();
 
     // Fetch the change event
-    const changeEvent = await ChangeEvent.findById(activityId).populate(
-      "docChanges"
-    );
+    const changeEvent = await ChangeEvent.findById(activityId);
 
     if (!changeEvent) {
       return res.status(404).json({ message: "Activity not found" });
@@ -40,7 +38,7 @@ export default async function handler(
 
     // Fetch all doc changes associated with this activity
     const docChanges = await DocChange.find({
-      _id: { $in: changeEvent.docChanges },
+      changeEventId: changeEvent._id,
     });
 
     if (!docChanges || docChanges.length === 0) {
@@ -50,13 +48,13 @@ export default async function handler(
     }
 
     // Format response
-    const formattedDocChanges = docChanges.map((doc) => ({
-      id: doc._id.toString(),
-      docPath: doc.docPath,
-      originalDoc: doc.originalDoc,
-      suggestedDoc: doc.suggestedDoc,
-      finalDoc: doc.finalDoc,
-      diffSummary: doc.diffSummary,
+    const formattedDocChanges = docChanges.map(({ _doc: doc }) => ({
+      id: (doc as any)._id.toString(),
+      docPath: doc.filePath || "",
+      originalDoc: doc.originalContent || "",
+      suggestedDoc: doc.suggestedContent || "",
+      finalDoc: doc.finalContent || "",
+      diffSummary: doc.diffSummary || "",
       status: doc.status,
     }));
 

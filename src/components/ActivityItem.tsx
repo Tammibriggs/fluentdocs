@@ -23,6 +23,7 @@ export interface Activity {
       modified: string[];
       deleted: string[];
     };
+    potentiallyOutdatedDocs: string[];
     outdatedDocs: string[];
     issues: {
       codeReference: string;

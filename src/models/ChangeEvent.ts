@@ -13,6 +13,7 @@ export interface IChangeEvent extends Document {
   repoId: Schema.Types.ObjectId;
   branch: string;
   commits: ICommitInfo[];
+  potentiallyOutdatedDocs: Array<string>;
   outdatedDocs: Array<string>;
   summary: string;
   status: "pending" | "processing" | "completed" | "failed";
@@ -67,6 +68,10 @@ const changeEventSchema = new Schema<IChangeEvent>(
       default: [],
     },
     outdatedDocs: {
+      type: [String],
+      default: [],
+    },
+    potentiallyOutdatedDocs: {
       type: [String],
       default: [],
     },

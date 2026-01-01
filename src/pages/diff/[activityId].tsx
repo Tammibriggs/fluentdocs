@@ -19,6 +19,7 @@ const DiffEditorPage: FC = () => {
       try {
         setIsLoading(true);
         const response = await axios.get(`/api/diff/activity/${activityId}`);
+        console.log(response.data);
         setDocChanges(response.data);
       } catch (err) {
         const errorMessage = axios.isAxiosError(err)
@@ -36,6 +37,7 @@ const DiffEditorPage: FC = () => {
 
   // Update a doc change
   const handleUpdateDocChange = (id: string, data: Partial<DocChangeData>) => {
+    console.log(data);
     setDocChanges((prev) =>
       prev.map((doc) => (doc.id === id ? { ...doc, ...data } : doc))
     );

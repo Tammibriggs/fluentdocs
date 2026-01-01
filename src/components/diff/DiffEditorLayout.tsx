@@ -14,7 +14,7 @@ interface DiffEditorLayoutProps {
   docChanges: DocChangeData[];
   onUpdateDocChange: (id: string, data: Partial<DocChangeData>) => void;
   onCreatePullRequest: (docIds: string[]) => Promise<void>;
-  activityId?: string; // Available in props but not currently used
+  activityId: string; // Available in props but not currently used
 }
 
 const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
@@ -27,6 +27,7 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
   const editorRef = useRef<TiptapEditorRef>(null);
 
   const [currentDocId, setCurrentDocId] = useState("");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   useEffect(() => {
     if (router.isReady) {
@@ -235,12 +236,28 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
       {/* Header with Logo and Back Button */}
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden ">
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Overlay for mobile when sidebar is open */}
+        {isSidebarOpen && (
+          <div
+            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
         {/* Left Navigation Panel */}
         <FileNavigationPanel
           docChanges={docChanges}
           currentDocId={currentDocId}
-          onSelectDoc={setCurrentDocId}
+          onSelectDoc={(id) => {
+            setCurrentDocId(id);
+            // On mobile, close sidebar after selection
+            if (typeof window !== "undefined" && window.innerWidth < 1024) {
+              setIsSidebarOpen(false);
+            }
+          }}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
         />
 
         {/* Right: Diff Editor */}
@@ -249,6 +266,8 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
           <DiffTopToolbar
             docChange={currentDoc}
             onCopyContent={handleCopyContent}
+            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+            isSidebarOpen={isSidebarOpen}
           />
           <UnifiedDiffEditor
             ref={editorRef}

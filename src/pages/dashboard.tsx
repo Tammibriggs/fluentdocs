@@ -5,6 +5,10 @@ import {
   Settings,
   FileText,
   AlertCircle,
+  Github,
+  Activity,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 import Button from "../components/Button";
 import { useSession, signOut } from "next-auth/react";
@@ -143,41 +147,44 @@ function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-blue-500/30">
       <Head>
         <title>Dashboard - FluentDocs</title>
       </Head>
 
       {/* Navbar */}
-      <nav className="bg-slate-950/80 backdrop-blur-md border-b border-slate-800/50">
+      <nav className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-3 group">
             <Image
               src="/fluent-docs-icon.png"
               alt="FluentDocs Icon"
               width={32}
               height={32}
             />
+
             <span className="font-bold text-xl tracking-tight text-white">
               FluentDocs
             </span>
           </Link>
           {session && (
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-slate-400 hidden sm:inline">
-                Welcome, {session.user?.name}
-              </span>
-              <Image
-                src={session.user?.image || "/default-avatar.png"}
-                alt="User Avatar"
-                width={32}
-                height={32}
-                className="rounded-full"
-              />
+            <div className="flex items-center gap-6">
+              <div className="hidden md:flex items-center gap-3 px-3 py-1.5 bg-slate-900/50 rounded-full border border-slate-800/50">
+                <Image
+                  src={session.user?.image || "/default-avatar.png"}
+                  alt="User Avatar"
+                  width={24}
+                  height={24}
+                  className="rounded-full ring-1 ring-slate-700"
+                />
+                <span className="text-xs font-medium text-slate-300">
+                  {session.user?.name}
+                </span>
+              </div>
               <Button
                 variant="outline"
                 onClick={() => signOut()}
-                className="px-4! py-2! text-sm!"
+                className="px-4! py-2! text-xs! font-semibold! border-slate-800! hover:bg-slate-900!"
               >
                 Sign Out
               </Button>
@@ -186,18 +193,21 @@ function Dashboard() {
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {loading ? (
-          <div className="text-center">
-            <p>Loading dashboard...</p>
+          <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+            <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
+            <p className="text-slate-400 font-medium animate-pulse">
+              Syncing your workspace...
+            </p>
           </div>
         ) : (
           <>
             {showOnboarding && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-                <div className="bg-slate-950 rounded-xl shadow-xl p-8 max-w-2xl w-full relative">
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 max-w-2xl w-full relative animate-in fade-in zoom-in duration-200">
                   <button
-                    className="absolute top-4 right-4 text-slate-400 hover:text-white text-2xl"
+                    className="absolute top-6 right-6 text-slate-500 hover:text-white transition-colors"
                     onClick={closeOnboarding}
                     aria-label="Close"
                   >
@@ -212,9 +222,31 @@ function Dashboard() {
             )}
             {!showOnboarding && repository ? (
               <>
-                <h1 className="text-3xl font-bold text-white mb-8">
-                  Dashboard
-                </h1>
+                <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                  <div>
+                    <div className="flex items-center gap-2 text-blue-400 mb-2">
+                      <Activity className="w-4 h-4" />
+                      <span className="text-xs font-bold uppercase tracking-widest">
+                        Workspace Overview
+                      </span>
+                    </div>
+                    <h1 className="text-4xl font-extrabold text-white tracking-tight">
+                      Dashboard
+                    </h1>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={`https://github.com/${repository.githubOwner}/${repository.name}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-sm font-medium text-slate-300 transition-all"
+                    >
+                      <Github className="w-4 h-4" />
+                      View on GitHub
+                      <ExternalLink className="w-3 h-3 opacity-50" />
+                    </a>
+                  </div>
+                </header>
 
                 {repository.status === "deleted" && (
                   <div className="mb-8 bg-red-950/40 border border-red-900/60 rounded-lg p-6 flex gap-4">
@@ -240,13 +272,6 @@ function Dashboard() {
                         </li>
                         <li>You no longer have access to the repository</li>
                       </ul>
-                      {/* <Button
-                        variant="outline"
-                        className="mt-4 border-red-700 text-red-300 hover:bg-red-950/30"
-                        onClick={openOnboarding}
-                      >
-                        Add a New Repository
-                      </Button> */}
                     </div>
                   </div>
                 )}
@@ -254,80 +279,121 @@ function Dashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Left Column */}
                   <div className="lg:col-span-2 space-y-8">
-                    <RecentActivity
-                      automationMode={
-                        repository.automationMode as
-                          | "pull-request"
-                          | "suggest-only"
-                      }
-                    />
+                    <div className="border-slate-800/50  overflow-hidden">
+                      <RecentActivity
+                        automationMode={
+                          repository.automationMode as
+                            | "pull-request"
+                            | "suggest-only"
+                        }
+                      />
+                    </div>
                   </div>
 
                   {/* Right Column */}
-                  <div className="space-y-8">
+                  <div className="space-y-6">
                     {/* Active Repository Panel */}
-                    <section>
-                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                        <GitBranch className="w-5 h-5 text-blue-400" />
-                        Active Repository
-                      </h2>
-                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
-                        <p className="font-mono text-white">
-                          {repository.githubOwner}/{repository.name}
-                        </p>
-                        <p className="text-slate-400">
-                          <span className="font-semibold text-slate-300">
-                            Branch:
-                          </span>{" "}
-                          {repository.defaultBranch}
-                        </p>
-                        <p className="text-slate-400">
-                          <span className="font-semibold text-slate-300">
-                            Last Commit:
-                          </span>{" "}
-                          {repository.lastCommit}
-                        </p>
-                        <p className="text-slate-400">
-                          <span className="font-semibold text-slate-300">
-                            Commits Processed:
-                          </span>{" "}
-                          {repository.commitsProcessed}
-                        </p>
+                    <section className="bg-slate-900/50 border border-slate-800/50 rounded-2xl p-6 hover:border-blue-500/30 transition-colors group">
+                      <div className="flex items-center justify-between mb-6">
+                        <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                          <GitBranch className="w-4 h-4 text-blue-500" />
+                          Repository
+                        </h2>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 text-[10px] font-bold border border-blue-500/20">
+                          ACTIVE
+                        </span>
+                      </div>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">
+                            Full Name
+                          </p>
+                          <p className="font-mono text-sm text-white bg-slate-950/50 p-2 rounded border border-slate-800/50">
+                            {repository.githubOwner}/{repository.name}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-xs text-slate-500 mb-1">
+                              Default Branch
+                            </p>
+                            <div className="flex items-center gap-2 text-slate-300">
+                              <GitBranch className="w-3 h-3 opacity-50" />
+                              <span className="text-sm font-medium">
+                                {repository.defaultBranch}
+                              </span>
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500 mb-1">
+                              Processed
+                            </p>
+                            <div className="flex items-center gap-2 text-slate-300">
+                              <CheckCircle className="w-3 h-3 text-green-500" />
+                              <span className="text-sm font-medium">
+                                {repository.commitsProcessed} commits
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">
+                            Last Sync
+                          </p>
+                          <p
+                            className="text-sm text-slate-300 truncate"
+                            title={repository.lastCommit}
+                          >
+                            {repository.lastCommit}
+                          </p>
+                        </div>
                       </div>
                     </section>
 
                     {/* Documentation Panel */}
-                    <section>
-                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                        <FileText className="w-5 h-5 text-blue-400" />
+                    <section className="bg-slate-900/50 border border-slate-800/50 rounded-2xl p-6 hover:border-cyan-500/30 transition-colors">
+                      <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-cyan-500" />
                         Documentation
                       </h2>
-                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-sm">
-                        <p className="font-mono text-white">
-                          {repository.docsPath.join(", ")}
-                        </p>
-                        <div className="flex items-center gap-2 text-green-400">
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-xs text-slate-500 mb-2">
+                            Monitored Paths
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {repository.docsPath.map((path) => (
+                              <span
+                                key={path}
+                                className="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono text-slate-400"
+                              >
+                                {path}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="pt-2 flex items-center gap-2 text-green-400 bg-green-500/5 p-3 rounded-lg border border-green-500/10">
                           <CheckCircle className="w-4 h-4" />
-                          <span>Up-to-date</span>
+                          <span className="text-xs font-semibold">
+                            All docs are currently in sync
+                          </span>
                         </div>
                       </div>
                     </section>
 
                     {/* Settings Panel */}
-                    <section>
-                      <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                        <Settings className="w-5 h-5 text-blue-400" />
-                        Settings
+                    <section className="bg-slate-900/50 border border-slate-800/50 rounded-2xl p-6">
+                      <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-6 flex items-center gap-2">
+                        <Settings className="w-4 h-4 text-slate-500" />
+                        Configuration
                       </h2>
-                      <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={openOnboarding}
-                        >
-                          Manage Repository
-                        </Button>
-                      </div>
+                      <Button
+                        variant="outline"
+                        className="w-full py-2.5! text-xs! font-bold! border-slate-800! hover:bg-slate-800! hover:text-white! transition-all"
+                        onClick={openOnboarding}
+                      >
+                        MANAGE REPOSITORY
+                      </Button>
                     </section>
                   </div>
                 </div>

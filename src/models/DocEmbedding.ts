@@ -6,9 +6,12 @@ export const EMBEDDING_DIMENSIONS = 384;
 export interface IDocEmbedding extends Document {
   workspaceId: Schema.Types.ObjectId;
   filePath: string;
-  chunkIndex: number;
   chunkContent: string;
   embedding: number[];
+  // Chunk metadata for reconstruction
+  header: string | null;
+  headerLevel: number | null;
+  chunkIndex: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -24,16 +27,24 @@ const docEmbeddingSchema = new Schema<IDocEmbedding>(
       type: String,
       required: true,
     },
-    chunkIndex: {
-      type: Number,
-      required: true,
-    },
     chunkContent: {
       type: String,
       required: true,
     },
     embedding: {
       type: [Number],
+      required: true,
+    },
+    header: {
+      type: String,
+      default: null,
+    },
+    headerLevel: {
+      type: Number,
+      default: null,
+    },
+    chunkIndex: {
+      type: Number,
       required: true,
     },
   },
@@ -57,11 +68,15 @@ docEmbeddingSchema.index({ workspaceId: 1, filePath: 1 });
  *       "type": "vector",
  *       "path": "embedding",
  *       "similarity": "cosine",
- *       "numDimensions": 768
+ *       "numDimensions": 384
  *     },
  *     {
  *       "type": "filter",
  *       "path": "workspaceId"
+ *     },
+ *     {
+ *       "type": "filter",
+ *       "path": "filePath"
  *     }
  *   ]
  * }

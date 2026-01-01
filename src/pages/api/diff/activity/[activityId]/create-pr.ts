@@ -99,7 +99,7 @@ export default async function handler(
     const prFileList: string[] = [];
 
     for (const docChange of docChanges) {
-      const finalContent = docChange.finalDoc || docChange.suggestedDoc;
+      const finalContent = docChange.finalContent || docChange.suggestedContent;
 
       // Create blob
       const blobResponse = await octokit.git.createBlob({
@@ -123,7 +123,7 @@ export default async function handler(
         base_tree: commitRef.data.commit.tree.sha,
         tree: [
           {
-            path: docChange.docPath,
+            path: docChange.filePath,
             mode: "100644",
             type: "blob",
             sha: blobResponse.data.sha,
@@ -135,7 +135,7 @@ export default async function handler(
       const commitResponse = await octokit.git.createCommit({
         owner: repository.owner,
         repo: repository.name,
-        message: `docs: update ${docChange.docPath} with AI suggestions\n\n${docChange.diffSummary}`,
+        message: `docs: update ${docChange.filePath} with AI suggestions\n\n${docChange.diffSummary}`,
         tree: treeResponse.data.sha,
         parents: [commitRef.data.commit.sha],
       });
@@ -148,7 +148,7 @@ export default async function handler(
         sha: commitResponse.data.sha,
       });
 
-      prFileList.push(docChange.docPath);
+      prFileList.push(docChange.filePath);
 
       // Update doc change status
       docChange.status = "applied";

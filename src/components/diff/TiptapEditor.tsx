@@ -12,6 +12,9 @@ import Link from "@tiptap/extension-link";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { createLowlight, common } from "lowlight";
 import { marked } from "marked";
+// @ts-ignore
+import TurndownService from "turndown";
+import { Frontmatter } from "./FrontmatterExtension";
 import { DOMParser } from "@tiptap/pm/model";
 import { computeDiff } from "@/utils/diffUtils";
 import {
@@ -24,10 +27,45 @@ import {
 // Initialize lowlight with common languages
 const lowlight = createLowlight(common);
 
+// Initialize turndown for HTML to Markdown conversion
+const turndownService = new TurndownService({
+  headingStyle: "atx",
+  codeBlockStyle: "fenced",
+});
+
+// Add custom rule for frontmatter
+turndownService.addRule("frontmatter", {
+  filter: (node: HTMLElement) => {
+    return (
+      node.nodeName === "DIV" &&
+      node.getAttribute("data-type") === "frontmatter"
+    );
+  },
+  replacement: (content: string, node: any) => {
+    // The content might contain HTML tags if there are diff decorations
+    // We need to extract just the text content
+    const codeElement = node.querySelector("code");
+    const raw = codeElement ? codeElement.innerText : node.innerText;
+    return `---\n${raw.trim()}\n---\n\n`;
+  },
+});
+
 // Utility function to convert markdown to HTML
 const markdownToHtml = (markdown: string): string => {
   try {
-    return marked(markdown) as string;
+    // Check for frontmatter
+    const frontmatterMatch = markdown.match(/^---\s*\n([\s\S]*?)\n---\s*\n/);
+    let html = "";
+    let contentToParse = markdown;
+
+    if (frontmatterMatch) {
+      const frontmatterContent = frontmatterMatch[1];
+      html += `<div data-type="frontmatter"><code>${frontmatterContent}</code></div>`;
+      contentToParse = markdown.replace(frontmatterMatch[0], "");
+    }
+
+    html += marked(contentToParse) as string;
+    return html;
   } catch (error) {
     console.error("Error converting markdown to HTML:", error);
     return `<p>${markdown}</p>`;
@@ -51,7 +89,6 @@ function getPlainTextAndMap(doc: any) {
         positions.push(pos + i);
         // Store the parent node type
         nodeTypes.push(doc.resolve(pos).parent.type.name);
-        console.log(text, doc.resolve(pos).parent.type.name);
       }
     }
   });
@@ -315,6 +352,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
         CodeBlockLowlight.configure({
           lowlight,
         }),
+        Frontmatter,
         DiffExtension,
       ],
       content: markdownToHtml(content),
@@ -328,7 +366,9 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
       },
       onUpdate: ({ editor }) => {
         if (onChange) {
-          onChange(editor.getHTML());
+          const html = editor.getHTML();
+          const markdown = turndownService.turndown(html);
+          onChange(markdown);
         }
       },
     });
