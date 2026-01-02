@@ -22,7 +22,7 @@ const ConfirmDialog: FC<ConfirmDialogProps> = ({
   onCancel,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
       <div className="bg-slate-800 rounded-lg shadow-lg max-w-md w-full mx-4">
         {/* Header */}
         <div className="flex items-center gap-3 p-6 border-b border-slate-700">

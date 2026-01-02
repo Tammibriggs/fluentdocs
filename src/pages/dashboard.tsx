@@ -70,7 +70,6 @@ function Dashboard() {
 
   // Fetch repository on initial mount
   useEffect(() => {
-    console.log("Reached");
     const fetchInitialRepository = async () => {
       setLoading(true);
       try {

@@ -19,6 +19,7 @@ export interface IChangeEvent extends Document {
   status: "pending" | "processing" | "completed" | "failed";
   automationMode: "pull-request" | "suggest-only";
   type: "doc-only" | "code-only" | "mixed";
+  pullRequestUrl?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -93,6 +94,9 @@ const changeEventSchema = new Schema<IChangeEvent>(
       type: String,
       enum: ["doc-only", "code-only", "mixed"],
       required: true,
+    },
+    pullRequestUrl: {
+      type: String,
     },
   },
   {

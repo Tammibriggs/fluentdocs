@@ -1,11 +1,6 @@
 // filepath: src/components/diff/types.ts
 
-export type DocChangeStatus =
-  | "pending"
-  | "edited"
-  | "reviewed"
-  | "ready"
-  | "applied";
+export type DocChangeStatus = "pending" | "edited" | "reviewed";
 
 export interface DiffBlock {
   id: string;

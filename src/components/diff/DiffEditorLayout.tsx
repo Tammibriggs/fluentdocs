@@ -1,6 +1,6 @@
-// filepath: src/components/diff/DiffEditorLayout.tsx
 import { FC, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
+import { toast } from "react-toastify";
 import FileNavigationPanel from "./FileNavigationPanel";
 import DiffTopToolbar from "./DiffTopToolbar";
 import UnifiedDiffEditor from "./UnifiedDiffEditor";
@@ -15,6 +15,10 @@ interface DiffEditorLayoutProps {
   onUpdateDocChange: (id: string, data: Partial<DocChangeData>) => void;
   onCreatePullRequest: (docIds: string[]) => Promise<void>;
   activityId: string; // Available in props but not currently used
+  isSaving?: boolean;
+  saveError?: string | null;
+  pullRequestUrl?: string | null;
+  prExists?: boolean;
 }
 
 const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
@@ -22,6 +26,10 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
   onUpdateDocChange,
   onCreatePullRequest,
   activityId,
+  isSaving = false,
+  saveError = null,
+  pullRequestUrl = null,
+  prExists = false,
 }) => {
   const router = useRouter();
   const editorRef = useRef<TiptapEditorRef>(null);
@@ -41,7 +49,6 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
         return docChanges[0]?.id || "";
       };
 
-      console.log(getInitialDocId());
       setCurrentDocId(getInitialDocId());
     }
   }, [router.query]);
@@ -63,27 +70,25 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
     }
   }, [currentDocId, activityId, router]);
 
-  // Update currentDocId when URL changes (e.g., on page load)
-  // useEffect(() => {
-  //   const docIdFromUrl = router.query.docId as string;
-  //   if (docIdFromUrl && docChanges.some((doc) => doc.id === docIdFromUrl)) {
-  //     setCurrentDocId(docIdFromUrl);
-  //   }
-  // }, [router.query.docId, docChanges]);
-
   const [previewContent, setPreviewContent] = useState<{
     fileName: string;
     content: string;
   } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     show: boolean;
-    type: "discard" | "reject-all" | "accept-all" | "create-pr";
+    type: "discard" | "reject-all" | "accept-all" | "create-pr" | "restore";
   }>({ show: false, type: "accept-all" });
   const [isLoading, setIsLoading] = useState(false);
 
   const currentDoc = docChanges.find((doc) => doc.id === currentDocId);
 
-  const readyCount = docChanges.filter((doc) => doc.status === "ready").length;
+  const reviewedCount = docChanges.filter(
+    (doc) => doc.status === "reviewed"
+  ).length;
+
+  const isDiscardDisabled = currentDoc?.finalDoc === currentDoc?.originalDoc;
+  const isRestoreDisabled = currentDoc?.finalDoc === currentDoc?.suggestedDoc;
+  const isSaveDisabled = currentDoc?.status === "reviewed";
 
   // Handle content change
   const handleContentChange = useCallback(
@@ -91,8 +96,7 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
       if (currentDoc) {
         onUpdateDocChange(currentDoc.id, {
           finalDoc: content,
-          status:
-            currentDoc.status === "pending" ? "edited" : currentDoc.status,
+          status: "edited",
         });
       }
     },
@@ -107,112 +111,124 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
   }, [currentDoc]);
 
   // Save and continue to next doc
-  const handleSaveAndContinue = useCallback(() => {
+  const handleSaveAndContinue = () => {
+    setConfirmDialog({ show: true, type: "accept-all" });
+  };
+
+  const confirmSaveAndContinue = useCallback(() => {
     if (currentDoc) {
-      // Save all changes in the editor (accept all inserts, discard all deletes)
-      editorRef.current?.saveAllChanges();
-
-      // Mark as ready if it has changes
-      const status =
-        currentDoc.finalDoc && currentDoc.finalDoc !== currentDoc.originalDoc
-          ? "ready"
-          : "reviewed";
-      onUpdateDocChange(currentDoc.id, { status });
-
-      // Move to next pending/edited document
-      const currentIndex = docChanges.findIndex(
-        (doc) => doc.id === currentDoc.id
-      );
-      const nextDoc = docChanges
-        .slice(currentIndex + 1)
-        .find((doc) => doc.status !== "applied");
-
-      if (nextDoc) {
-        setCurrentDocId(nextDoc.id);
-      } else {
-        alert("All files processed!");
+      // First, clear all decorations in the editor
+      if (editorRef.current) {
+        editorRef.current.saveAllChanges();
       }
+
+      onUpdateDocChange(currentDoc.id, {
+        status: "reviewed",
+        finalDoc: currentDoc.finalDoc || currentDoc.suggestedDoc,
+      });
+
+      // Move to next doc if available
+      const currentIndex = docChanges.findIndex((d) => d.id === currentDocId);
+      if (currentIndex < docChanges.length - 1) {
+        setCurrentDocId(docChanges[currentIndex + 1].id);
+      }
+      setConfirmDialog({ show: false, type: "accept-all" });
     }
-  }, [currentDoc, docChanges, onUpdateDocChange]);
+  }, [currentDoc, docChanges, currentDocId, onUpdateDocChange]);
 
   // Discard changes
-  const handleDiscardChanges = useCallback(() => {
+  const handleDiscardChanges = () => {
     setConfirmDialog({ show: true, type: "discard" });
-  }, []);
+  };
 
   const confirmDiscard = useCallback(() => {
     if (currentDoc) {
-      console.log("hering");
-      // Discard all deleted text widgets in the editor
-      editorRef.current?.discardAllDeletes();
+      // Use the ref to reset the editor content directly
+      if (editorRef.current) {
+        editorRef.current.resetContent(currentDoc.originalDoc);
+      }
 
       onUpdateDocChange(currentDoc.id, {
-        finalDoc: undefined,
-        status: "pending",
+        finalDoc: currentDoc.originalDoc,
+        status: "edited",
       });
       setConfirmDialog({ show: false, type: "discard" });
     }
   }, [currentDoc, onUpdateDocChange]);
 
-  // Preview
-  const handlePreview = useCallback(() => {
-    if (currentDoc) {
-      setPreviewContent({
-        fileName: currentDoc.docPath,
-        content: currentDoc.finalDoc || currentDoc.suggestedDoc,
+  // Restore suggested content
+  const handleRestoreSuggested = () => {
+    setConfirmDialog({ show: true, type: "restore" });
+  };
+
+  const confirmRestoreSuggested = useCallback(() => {
+    if (currentDoc && editorRef.current) {
+      editorRef.current.resetContent(currentDoc.suggestedDoc);
+      onUpdateDocChange(currentDoc.id, {
+        finalDoc: currentDoc.suggestedDoc,
+        status: "edited",
       });
+      setConfirmDialog({ show: false, type: "accept-all" });
     }
-  }, [currentDoc]);
+  }, [currentDoc, onUpdateDocChange]);
+
+  // Preview
+  const handlePreview = () => {
+    setPreviewContent({
+      fileName: currentDoc?.docPath || "",
+      content: currentDoc?.finalDoc || currentDoc?.suggestedDoc || "",
+    });
+  };
 
   // Create pull request
-  const handleCreatePullRequest = useCallback(async () => {
-    const readyDocs = docChanges.filter((doc) => doc.status === "ready");
-    if (readyDocs.length === 0) {
-      alert(
-        "No files are ready for PR. Please review and mark files as ready."
-      );
-      return;
-    }
-
+  const handleCreatePullRequest = () => {
     setConfirmDialog({ show: true, type: "create-pr" });
-  }, [docChanges]);
+  };
 
   const confirmCreatePR = useCallback(async () => {
     setConfirmDialog({ show: false, type: "create-pr" });
     setIsLoading(true);
     try {
-      const readyDocs = docChanges.filter((doc) => doc.status === "ready");
-      await onCreatePullRequest(readyDocs.map((doc) => doc.id));
+      const reviewedDocs = docChanges.filter(
+        (doc) => doc.status === "reviewed"
+      );
+      await onCreatePullRequest(reviewedDocs.map((doc) => doc.id));
 
-      // Update status to applied
-      readyDocs.forEach((doc) => {
-        onUpdateDocChange(doc.id, { status: "applied" });
+      // Update status to reviewed (since applied is no longer a status)
+      reviewedDocs.forEach((doc) => {
+        onUpdateDocChange(doc.id, { status: "reviewed" });
       });
 
-      alert("Pull request created successfully!");
-    } catch (error) {
+      toast.success(
+        prExists
+          ? "Pull request updated successfully!"
+          : "Pull request created successfully!"
+      );
+    } catch (error: any) {
       console.error("Error creating PR:", error);
-      alert("Failed to create pull request. Please try again.");
+      const message =
+        error.response?.data?.message ||
+        "Failed to create pull request. Please try again.";
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
-  }, [docChanges, onUpdateDocChange, onCreatePullRequest]);
+  }, [docChanges, onUpdateDocChange, onCreatePullRequest, prExists]);
 
   const getConfirmMessage = () => {
     switch (confirmDialog.type) {
       case "discard":
-        return "Are you sure you want to discard changes to this file? This action cannot be undone.";
+        return "This will revert all changes and restore the file to its original state. All manual edits and AI suggestions will be lost. Continue?";
       case "reject-all":
         return "Are you sure you want to reject all AI suggestions for this file?";
       case "accept-all":
-        return "Are you sure you want to accept all AI suggestions for this file?";
+        return "This will accept all remaining suggested changes and mark this file as reviewed. You will then be moved to the next file. Continue?";
+      case "restore":
+        return "This will overwrite your current edits with the original AI suggestion. Continue?";
       case "create-pr":
-        const readyCount = docChanges.filter(
-          (doc) => doc.status === "ready"
-        ).length;
-        return `This will create a pull request with ${readyCount} file${
-          readyCount !== 1 ? "s" : ""
-        }. Continue?`;
+        return pullRequestUrl && prExists
+          ? "This will update the existing pull request with all reviewed changes. Continue?"
+          : "This will create a pull request with all reviewed changes. Continue?";
       default:
         return "";
     }
@@ -263,17 +279,24 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
         {/* Right: Diff Editor */}
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* Top Toolbar */}
-          <DiffTopToolbar
-            docChange={currentDoc}
-            onCopyContent={handleCopyContent}
-            onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
-            isSidebarOpen={isSidebarOpen}
-          />
-          <UnifiedDiffEditor
-            ref={editorRef}
-            docChange={currentDoc}
-            onContentChange={handleContentChange}
-          />
+          {currentDoc && (
+            <DiffTopToolbar
+              docChange={currentDoc}
+              onCopyContent={handleCopyContent}
+              onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+              isSidebarOpen={isSidebarOpen}
+              isSaving={isSaving}
+              saveError={saveError}
+            />
+          )}
+          {currentDoc && (
+            <UnifiedDiffEditor
+              ref={editorRef}
+              docChange={currentDoc}
+              pullRequestUrl={pullRequestUrl}
+              onContentChange={handleContentChange}
+            />
+          )}
         </div>
       </div>
       {/* Bottom Actions */}
@@ -282,10 +305,16 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
         onSaveAndContinue={handleSaveAndContinue}
         onCreatePullRequest={handleCreatePullRequest}
         onDiscardChanges={handleDiscardChanges}
+        onRestoreSuggested={handleRestoreSuggested}
         onPreview={handlePreview}
         isLoading={isLoading}
-        readyCount={readyCount}
+        readyCount={reviewedCount}
         totalCount={docChanges.length}
+        isDiscardDisabled={isDiscardDisabled}
+        isRestoreDisabled={isRestoreDisabled}
+        isSaveDisabled={isSaveDisabled}
+        pullRequestUrl={pullRequestUrl}
+        prExists={prExists}
       />
 
       {/* Preview Modal */}
@@ -304,7 +333,13 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
             confirmDialog.type === "discard"
               ? "Discard Changes?"
               : confirmDialog.type === "create-pr"
-              ? "Create Pull Request?"
+              ? pullRequestUrl && prExists
+                ? "Update Pull Request?"
+                : "Create Pull Request?"
+              : confirmDialog.type === "accept-all"
+              ? "Accept & Continue?"
+              : confirmDialog.type === "restore"
+              ? "Restore Suggestion?"
               : "Confirm Action?"
           }
           message={getConfirmMessage()}
@@ -312,15 +347,27 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
             confirmDialog.type === "discard"
               ? "Discard"
               : confirmDialog.type === "create-pr"
-              ? "Create PR"
+              ? pullRequestUrl && prExists
+                ? "Update PR"
+                : "Create PR"
+              : confirmDialog.type === "accept-all"
+              ? "Accept"
+              : confirmDialog.type === "restore"
+              ? "Restore"
               : "Confirm"
           }
-          isDangerous={confirmDialog.type === "discard"}
+          isDangerous={
+            confirmDialog.type === "discard" || confirmDialog.type === "restore"
+          }
           onConfirm={
             confirmDialog.type === "discard"
               ? confirmDiscard
               : confirmDialog.type === "create-pr"
               ? confirmCreatePR
+              : confirmDialog.type === "accept-all"
+              ? confirmSaveAndContinue
+              : confirmDialog.type === "restore"
+              ? confirmRestoreSuggested
               : () => setConfirmDialog({ show: false, type: "accept-all" })
           }
           onCancel={() => setConfirmDialog({ show: false, type: "accept-all" })}

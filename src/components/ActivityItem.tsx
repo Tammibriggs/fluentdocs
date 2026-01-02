@@ -116,20 +116,21 @@ const ActivityItem: FC<{
             >
               {activity.status}
             </span>
-            {/* Action Button: hidden while pending/processing or when no outdated docs detected */}
-            {!isLocked && hasOutdatedDocs ? (
-              activity.automationMode === "pull-request" ? (
-                <a
-                  href={activity.details.pullRequestUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-blue-600 hover:bg-blue-500 text-white shadow transition-colors"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <GitPullRequest className="w-4 h-4 mr-1" />
-                  View Pull Request
-                </a>
-              ) : (
+            {/* Action Buttons: hidden while pending/processing or when no outdated docs detected */}
+            {!isLocked && hasOutdatedDocs && (
+              <div className="flex items-center gap-2">
+                {activity.details.pullRequestUrl && (
+                  <a
+                    href={activity.details.pullRequestUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-blue-600 hover:bg-blue-500 text-white shadow transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <GitPullRequest className="w-4 h-4 mr-1" />
+                    View PR
+                  </a>
+                )}
                 <button
                   className="inline-flex items-center px-3 py-1 rounded-md font-medium text-xs bg-slate-700 hover:bg-slate-600 text-white transition-colors"
                   onClick={(e) => {
@@ -140,14 +141,12 @@ const ActivityItem: FC<{
                   <Lightbulb className="w-4 h-4 mr-1" />
                   View Suggestions
                 </button>
-              )
-            ) : (
-              // Informational text when there are no outdated docs (and not locked)
-              !isLocked && (
-                <p className="text-xs text-slate-500">
-                  No documentation became outdated
-                </p>
-              )
+              </div>
+            )}
+            {!isLocked && !hasOutdatedDocs && (
+              <p className="text-xs text-slate-500">
+                No documentation became outdated
+              </p>
             )}
           </div>
         </div>

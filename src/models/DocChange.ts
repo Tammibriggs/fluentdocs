@@ -10,7 +10,7 @@ export interface IDocChange extends Document {
   diffSummary: string;
   patches: Array<{ search: string; replace: string }>;
   affectedChunks: Array<number>;
-  status: "pending" | "edited" | "reviewed" | "ready" | "applied";
+  status: "pending" | "edited" | "reviewed";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,7 +63,7 @@ const docChangeSchema = new Schema<IDocChange>(
     },
     status: {
       type: String,
-      enum: ["pending", "edited", "reviewed", "ready", "applied"],
+      enum: ["pending", "edited", "reviewed"],
       default: "pending",
       required: true,
     },

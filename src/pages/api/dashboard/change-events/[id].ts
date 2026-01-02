@@ -82,6 +82,7 @@ export default async function handler(
         outdatedDocs: event.outdatedDocs || [],
         potentiallyOutdatedDocs: event.potentiallyOutdatedDocs || [],
         issues: [],
+        pullRequestUrl: event.pullRequestUrl,
       },
     };
 

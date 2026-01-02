@@ -59,10 +59,8 @@ export function useWorkspaceStream(
       };
 
       eventSourceRef.current.onmessage = (event) => {
-        console.log(event);
         try {
           const data = JSON.parse(event.data);
-          console.log("[WorkspaceStream] Received:", data);
           onNewChangeEvent(data);
         } catch (err) {
           console.error("[WorkspaceStream] Parse error:", err);

@@ -1,15 +1,42 @@
 import { useRouter } from "next/router";
-import { useEffect, useState, FC } from "react";
+import { useEffect, useState, FC, useCallback } from "react";
 import axios from "axios";
+import { debounce } from "lodash";
 import DiffEditorLayout from "@/components/diff/DiffEditorLayout";
 import { DocChangeData } from "@/components/diff/types";
+import Head from "next/head";
 
 const DiffEditorPage: FC = () => {
   const router = useRouter();
   const { activityId } = router.query;
   const [docChanges, setDocChanges] = useState<DocChangeData[]>([]);
+  const [pullRequestUrl, setPullRequestUrl] = useState<string | null>(null);
+  const [prExists, setPrExists] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Persist change to backend
+  const persistChange = useCallback(
+    debounce(async (id: string, finalContent: string, status: string) => {
+      try {
+        setIsSaving(true);
+        setSaveError(null);
+        await axios.patch(`/api/diff/doc-change/${id}`, {
+          finalContent,
+          status,
+        });
+      } catch (err: any) {
+        const msg = "Failed to save";
+        setSaveError(msg);
+        console.error("Failed to persist changes:", msg);
+      } finally {
+        setIsSaving(false);
+      }
+    }, 2000),
+    []
+  );
 
   // Fetch activity data and doc changes
   useEffect(() => {
@@ -19,8 +46,15 @@ const DiffEditorPage: FC = () => {
       try {
         setIsLoading(true);
         const response = await axios.get(`/api/diff/activity/${activityId}`);
-        console.log(response.data);
-        setDocChanges(response.data);
+        setDocChanges(response.data.docChanges);
+        setPullRequestUrl(response.data.pullRequestUrl);
+
+        if (response.data.pullRequestUrl) {
+          const prCheck = await axios.get(
+            `/api/diff/activity/${activityId}/check-pr`
+          );
+          setPrExists(prCheck.data.exists);
+        }
       } catch (err) {
         const errorMessage = axios.isAxiosError(err)
           ? err.response?.data?.message
@@ -37,9 +71,18 @@ const DiffEditorPage: FC = () => {
 
   // Update a doc change
   const handleUpdateDocChange = (id: string, data: Partial<DocChangeData>) => {
-    console.log(data);
     setDocChanges((prev) =>
-      prev.map((doc) => (doc.id === id ? { ...doc, ...data } : doc))
+      prev.map((doc) => {
+        if (doc.id === id) {
+          const updated = { ...doc, ...data };
+          // If suggestedDoc was updated by the editor, treat it as the new finalDoc
+          const contentToSave = updated.finalDoc || updated.suggestedDoc;
+          const statusToSave = updated.status || "edited";
+          persistChange(id, contentToSave, statusToSave);
+          return updated;
+        }
+        return doc;
+      })
     );
   };
 
@@ -93,12 +136,21 @@ const DiffEditorPage: FC = () => {
   }
 
   return (
-    <DiffEditorLayout
-      docChanges={docChanges}
-      onUpdateDocChange={handleUpdateDocChange}
-      onCreatePullRequest={handleCreatePullRequest}
-      activityId={String(activityId)}
-    />
+    <>
+      <Head>
+        <title>Diff Editor - FluentDocs</title>
+      </Head>
+      <DiffEditorLayout
+        docChanges={docChanges}
+        onUpdateDocChange={handleUpdateDocChange}
+        onCreatePullRequest={handleCreatePullRequest}
+        activityId={String(activityId)}
+        isSaving={isSaving}
+        saveError={saveError}
+        pullRequestUrl={pullRequestUrl}
+        prExists={prExists}
+      />
+    </>
   );
 };
 

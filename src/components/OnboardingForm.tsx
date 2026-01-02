@@ -5,6 +5,7 @@ import Link from "next/link";
 import CustomSelect from "@/components/CustomSelect";
 import Button from "@/components/Button";
 import { Github } from "lucide-react";
+import { toast } from "react-toastify";
 
 interface Repository {
   id: number;
@@ -237,7 +238,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    // setError(null);
     setIsLoading(true);
     // Validate docsPathInput for parent/subpath conflicts
     const docsPathArray = docsPathInput
@@ -247,7 +248,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
     const conflictPaths = hasParentPathConflict(docsPathArray);
     if (conflictPaths.length > 0) {
       setIsLoading(false);
-      setError(
+      toast.error(
         `You have added both a parent folder and its subfolder/file: ${conflictPaths.join(
           ", "
         )}. Please only add the parent folder or its subpaths, not both.`
@@ -274,10 +275,17 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
         });
       }
       setIsLoading(false);
+      toast.success(
+        initialData
+          ? "Settings updated successfully"
+          : "Repository setup complete"
+      );
       onSuccess();
     } catch (err: any) {
       setIsLoading(false);
-      setError(err.response?.data?.message || "Failed to save settings");
+      const message = err.response?.data?.message || "Failed to save settings";
+      // setError(message);
+      toast.error(message);
       console.error("Failed to save settings", err.response?.data);
     }
   };
@@ -293,12 +301,12 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
           : "First, let's get your repository setup. Select your GitHub account and the repository you want to connect."}
       </p>
 
-      {error && (
+      {/* {error && (
         <div className="bg-red-900/20 border border-red-500/30 text-red-400 p-4 rounded-md mb-8">
           <p className="font-semibold">An error occurred:</p>
           <p>{error}</p>
         </div>
-      )}
+      )} */}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         <div className="space-y-2">

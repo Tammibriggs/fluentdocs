@@ -55,10 +55,14 @@ export default async function handler(
       suggestedDoc: doc.suggestedContent || "",
       finalDoc: doc.finalContent || "",
       diffSummary: doc.diffSummary || "",
-      status: doc.status,
+      status: doc.status as any,
     }));
 
-    res.status(200).json(formattedDocChanges);
+    res.status(200).json({
+      docChanges: formattedDocChanges,
+      pullRequestUrl: changeEvent.pullRequestUrl,
+      repoId: changeEvent.repoId,
+    });
   } catch (error) {
     console.error("Error fetching activity:", error);
     res.status(500).json({ message: "Failed to fetch activity data" });

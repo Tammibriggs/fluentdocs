@@ -5,11 +5,12 @@ import { DocChangeData } from "./types";
 
 interface UnifiedDiffEditorProps {
   docChange: DocChangeData;
+  pullRequestUrl: string | null;
   onContentChange: (content: string) => void;
 }
 
 const UnifiedDiffEditor = forwardRef<TiptapEditorRef, UnifiedDiffEditorProps>(
-  ({ docChange, onContentChange }, ref) => {
+  ({ docChange, onContentChange, pullRequestUrl }, ref) => {
     return (
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Editors Container */}
@@ -22,10 +23,10 @@ const UnifiedDiffEditor = forwardRef<TiptapEditorRef, UnifiedDiffEditorProps>(
             <div className="flex-1 overflow-hidden">
               <TiptapEditor
                 ref={ref}
-                key={docChange.id} // <-- Add this line!
-                content={docChange.suggestedDoc}
+                key={docChange.id}
+                content={docChange.finalDoc || docChange.suggestedDoc}
                 originalContent={docChange.originalDoc}
-                showDiff={true}
+                showDiff={docChange.status !== "reviewed" || !pullRequestUrl}
                 onChange={onContentChange}
               />
             </div>

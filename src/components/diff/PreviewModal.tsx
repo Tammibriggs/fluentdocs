@@ -14,7 +14,7 @@ const PreviewModal: FC<PreviewModalProps> = ({
   onClose,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
       <div className="bg-slate-800 rounded-lg shadow-lg max-w-4xl w-full mx-4 max-h-96 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-700">
@@ -32,7 +32,7 @@ const PreviewModal: FC<PreviewModalProps> = ({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="prose prose-invert max-w-none">
-            <pre className="bg-slate-900 p-4 rounded text-sm text-slate-200 overflow-x-auto whitespace-pre-wrap break-words">
+            <pre className="bg-slate-900 p-4 rounded text-sm text-slate-200 overflow-x-auto whitespace-pre-wrap wrap-break-word">
               {content}
             </pre>
           </div>

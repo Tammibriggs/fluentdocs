@@ -1,6 +1,13 @@
 // filepath: src/components/diff/DiffTopToolbar.tsx
-import { FC, useState, useCallback } from "react";
-import { Copy, CheckCircle, Menu } from "lucide-react";
+import { FC, useState, useCallback, useEffect } from "react";
+import {
+  Copy,
+  CheckCircle,
+  Menu,
+  CloudUpload,
+  CloudCheck,
+  CloudOff,
+} from "lucide-react";
 import { DocChangeData } from "./types";
 
 interface DiffTopToolbarProps {
@@ -8,6 +15,8 @@ interface DiffTopToolbarProps {
   onCopyContent: () => void;
   onToggleSidebar: () => void;
   isSidebarOpen: boolean;
+  isSaving?: boolean;
+  saveError?: string | null;
 }
 
 const DiffTopToolbar: FC<DiffTopToolbarProps> = ({
@@ -15,8 +24,22 @@ const DiffTopToolbar: FC<DiffTopToolbarProps> = ({
   onCopyContent,
   onToggleSidebar,
   isSidebarOpen,
+  isSaving = false,
+  saveError = null,
 }) => {
   const [isCopied, setIsCopied] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
+
+  // Show "Saved" indicator briefly after saving finishes
+  useEffect(() => {
+    if (!isSaving) {
+      setShowSaved(true);
+      const timer = setTimeout(() => setShowSaved(false), 3000);
+      return () => clearTimeout(timer);
+    } else {
+      setShowSaved(false);
+    }
+  }, [isSaving]);
 
   const getFileExtension = (path: string): string => {
     return path.split(".").pop() || "md";
@@ -63,7 +86,35 @@ const DiffTopToolbar: FC<DiffTopToolbarProps> = ({
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            {/* Saving Indicator */}
+            <div className="flex w-[80px] items-center gap-2 text-xs font-medium transition-all duration-300 whitespace-nowrap">
+              {isSaving ? (
+                <div className="flex items-center gap-2 text-blue-400 animate-pulse">
+                  <CloudUpload size={16} />
+                  <span className="hidden sm:inline">Saving...</span>
+                </div>
+              ) : saveError ? (
+                <div
+                  className="flex items-center gap-2 text-red-400"
+                  title={saveError}
+                >
+                  <CloudOff size={16} />
+                  <span className="hidden sm:inline">Saving failed</span>
+                </div>
+              ) : showSaved ? (
+                <div className="flex items-center gap-2 text-green-400">
+                  <CloudCheck size={16} />
+                  <span className="hidden sm:inline">Saved</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-slate-500">
+                  <CloudCheck size={16} />
+                  <span className="hidden sm:inline ">Up to date</span>
+                </div>
+              )}
+            </div>
+
             <button
               onClick={handleCopyClick}
               className={`p-2 rounded-lg transition-colors ${

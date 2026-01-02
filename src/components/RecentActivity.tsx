@@ -58,8 +58,6 @@ function RecentActivity({
   // Handle new change event notifications from workspace stream
   const handleNewChangeEvent = useCallback(
     ({ payload: notification }: WorkspaceNotification) => {
-      console.log("[RecentActivity] New change event:", notification);
-
       // Only handle the specific new change event notification
       if (notification.type !== "new_change_event") return;
 
@@ -101,8 +99,6 @@ function RecentActivity({
   // Handle progress updates for a specific change event
   const handleProgressUpdate = useCallback(
     (changeEventId: string, progress: SSEProgress) => {
-      console.log(`[RecentActivity] Progress for ${changeEventId}:`, progress);
-
       setActivities((prev) =>
         prev.map((activity) => {
           if (activity.id === changeEventId) {

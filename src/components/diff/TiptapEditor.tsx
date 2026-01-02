@@ -1,4 +1,3 @@
-// filepath: src/components/diff/TiptapEditor.tsx
 import {
   useCallback,
   useEffect,
@@ -31,6 +30,37 @@ const lowlight = createLowlight(common);
 const turndownService = new TurndownService({
   headingStyle: "atx",
   codeBlockStyle: "fenced",
+  bulletListMarker: "-",
+  hr: "---",
+});
+
+// Add custom rule for list items to prevent extra spacing and use correct marker
+turndownService.addRule("listItem", {
+  filter: "li",
+  replacement: (content: string, node: any, options: any) => {
+    content = content
+      .replace(/^\n+/, "") // remove leading newlines
+      .replace(/\n+$/, "") // remove trailing newlines
+      .replace(/\n/gm, "\n    "); // indent nested content
+    let prefix = options.bulletListMarker + " ";
+    const parent = node.parentNode;
+    if (parent && parent.nodeName === "OL") {
+      const start = parent.getAttribute("start");
+      const index = Array.prototype.indexOf.call(parent.children, node);
+      prefix = (start ? Number(start) + index : index + 1) + ". ";
+    }
+    return prefix + content + (node.nextSibling ? "\n" : "");
+  },
+});
+
+// Add custom rule for headings to prevent extra newlines
+turndownService.addRule("heading", {
+  filter: ["h1", "h2", "h3", "h4", "h5", "h6"],
+  replacement: (content, node) => {
+    const level = node.nodeName.charAt(1);
+    const prefix = "#".repeat(Number(level));
+    return `\n\n${prefix} ${content}`;
+  },
 });
 
 // Add custom rule for frontmatter
@@ -110,6 +140,7 @@ export interface TiptapEditorRef {
   acceptAllInserts: () => void;
   discardAllDeletes: () => void;
   saveAllChanges: () => void;
+  resetContent: (newContent: string) => void;
 }
 
 const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
@@ -124,7 +155,37 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
     },
     ref
   ) => {
-    const editorRef = useRef<any>(null);
+    const editor = useEditor({
+      extensions: [
+        StarterKit,
+        Link.configure({
+          openOnClick: false,
+        }),
+        CodeBlockLowlight.configure({
+          lowlight,
+        }),
+        Frontmatter,
+        DiffExtension,
+      ],
+      content: markdownToHtml(content),
+      editable: !readOnly,
+      immediatelyRender: false,
+      onCreate: ({ editor }) => {
+        if (showDiff) {
+          computeDiffs(editor);
+        }
+      },
+      onUpdate: ({ editor }) => {
+        if (onChange) {
+          const html = editor.getHTML();
+          const markdown = turndownService.turndown(html);
+          console.log(markdown);
+          onChange(markdown);
+        }
+      },
+    });
+
+    console.log(content);
 
     /**
      * Handles accepting a change:
@@ -133,10 +194,9 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
      */
     const handleAcceptChange = useCallback(
       (changeId: string, changeType: "insert" | "delete") => {
-        const currentEditor = editorRef.current;
-        if (!currentEditor) return;
+        if (!editor) return;
 
-        const pluginState = diffPluginKey.getState(currentEditor.state);
+        const pluginState = diffPluginKey.getState(editor.state);
         if (!pluginState) return;
 
         if (changeType === "insert") {
@@ -145,10 +205,10 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
             (change: Change) => change.id !== changeId
           );
 
-          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+          const tr = editor.state.tr.setMeta(diffPluginKey, {
             setChanges: updatedChanges,
           });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         } else if (changeType === "delete") {
           // For delete: insert the deleted text back into the document
           const changeToAccept = pluginState.changes.find(
@@ -158,7 +218,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
 
           if (!changeToAccept) return;
 
-          let tr = currentEditor.state.tr;
+          let tr = editor.state.tr;
 
           // Insert the deleted text at the specified position
           tr = tr.insertText(changeToAccept.text, changeToAccept.from);
@@ -190,10 +250,10 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
             });
 
           tr = tr.setMeta(diffPluginKey, { setChanges: updatedChanges });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         }
       },
-      []
+      [editor]
     );
 
     /**
@@ -203,10 +263,9 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
      */
     const handleDiscardChange = useCallback(
       (changeId: string, changeType: "insert" | "delete") => {
-        const currentEditor = editorRef.current;
-        if (!currentEditor) return;
+        if (!editor) return;
 
-        const pluginState = diffPluginKey.getState(currentEditor.state);
+        const pluginState = diffPluginKey.getState(editor.state);
         if (!pluginState) return;
 
         if (changeType === "insert") {
@@ -218,7 +277,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
 
           if (!changeToDiscard) return;
 
-          let tr = currentEditor.state.tr;
+          let tr = editor.state.tr;
 
           // Delete the inserted text from the document
           tr = tr.delete(changeToDiscard.from, changeToDiscard.to);
@@ -250,20 +309,20 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
             });
 
           tr = tr.setMeta(diffPluginKey, { setChanges: updatedChanges });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         } else if (changeType === "delete") {
           // For delete: just remove the widget decoration, text stays removed
           const updatedChanges = pluginState.changes.filter(
             (change: Change) => change.id !== changeId
           );
 
-          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+          const tr = editor.state.tr.setMeta(diffPluginKey, {
             setChanges: updatedChanges,
           });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         }
       },
-      []
+      [editor]
     );
 
     // Set up the change handlers when the component mounts
@@ -279,6 +338,93 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
       };
     }, [handleAcceptChange, handleDiscardChange]);
 
+    const computeDiffs = useCallback(
+      (targetEditor?: any) => {
+        const e = targetEditor || editor;
+        if (!e || !originalContent) return;
+
+        const oldHTML = markdownToHtml(originalContent);
+
+        // Create a temporary DOM element to parse the old HTML
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = oldHTML;
+
+        // Use DOMParser to convert HTML to ProseMirror document
+        const parser = DOMParser.fromSchema(e.state.schema);
+        const oldDocNode = parser.parse(tempDiv);
+        const newDocNode = e.state.doc;
+
+        const {
+          text: oldText,
+          positions: oldMap,
+          nodeTypes: oldNodeTypes,
+        } = getPlainTextAndMap(oldDocNode);
+        const { text: newText, positions: newMap } =
+          getPlainTextAndMap(newDocNode);
+
+        const diffs = computeDiff(oldText, newText);
+        const changes: Change[] = [];
+        let oldIndex = 0;
+        let newIndex = 0;
+
+        for (const d of diffs) {
+          const len = d.value.length;
+          if (d.type === "added") {
+            // For added text, mark the range in the new document
+            if (len > 0 && newIndex < newMap.length) {
+              const from = newMap[newIndex];
+              const toIndex = Math.min(newIndex + len - 1, newMap.length - 1);
+              const to = newMap[toIndex] + 1;
+
+              if (from !== undefined && to !== undefined && from < to) {
+                changes.push({
+                  id: uid(),
+                  type: "insert",
+                  from,
+                  to,
+                  text: d.value,
+                });
+              }
+            }
+            newIndex += len;
+          } else if (d.type === "removed") {
+            // For removed text, insert a widget at the current position
+            if (len > 0) {
+              // Get the node type from the old document
+              const nodeType =
+                oldIndex < oldNodeTypes.length
+                  ? oldNodeTypes[oldIndex]
+                  : "paragraph";
+
+              const from =
+                newIndex < newMap.length
+                  ? newMap[newIndex]
+                  : e.state.doc.content.size;
+              changes.push({
+                id: uid(),
+                type: "delete",
+                from,
+                to: from,
+                text: d.value,
+                nodeType, // Pass the original node type
+              });
+            }
+            oldIndex += len;
+          } else {
+            // Unchanged text
+            oldIndex += len;
+            newIndex += len;
+          }
+        }
+
+        const tr = e.state.tr.setMeta(diffPluginKey, {
+          setChanges: changes,
+        });
+        e.view.dispatch(tr);
+      },
+      [editor, originalContent]
+    );
+
     // Expose methods to parent components via ref
     useImperativeHandle(
       ref,
@@ -287,10 +433,9 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
          * Accept all inserted text changes - removes decorations but keeps the text
          */
         acceptAllInserts: () => {
-          const currentEditor = editorRef.current;
-          if (!currentEditor) return;
+          if (!editor) return;
 
-          const pluginState = diffPluginKey.getState(currentEditor.state);
+          const pluginState = diffPluginKey.getState(editor.state);
           if (!pluginState) return;
 
           // Filter out all insert changes (accept them by keeping the text)
@@ -298,21 +443,19 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
             (change: Change) => change.type !== "insert"
           );
 
-          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+          const tr = editor.state.tr.setMeta(diffPluginKey, {
             setChanges: updatedChanges,
           });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         },
 
         /**
          * Discard all deleted text widgets - removes the widgets (text stays removed)
          */
         discardAllDeletes: () => {
-          console.log("reached here");
-          const currentEditor = editorRef.current;
-          if (!currentEditor) return;
+          if (!editor) return;
 
-          const pluginState = diffPluginKey.getState(currentEditor.state);
+          const pluginState = diffPluginKey.getState(editor.state);
           if (!pluginState) return;
 
           // Filter out all delete changes (discard them by removing the widgets)
@@ -320,147 +463,39 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
             (change: Change) => change.type !== "delete"
           );
 
-          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+          const tr = editor.state.tr.setMeta(diffPluginKey, {
             setChanges: updatedChanges,
           });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         },
 
         /**
          * Save all changes - accept all inserts and discard all deletes
          */
         saveAllChanges: () => {
-          const currentEditor = editorRef.current;
-          if (!currentEditor) return;
+          if (!editor) return;
 
           // Clear all changes (accept inserts by keeping text, discard deletes by removing widgets)
-          const tr = currentEditor.state.tr.setMeta(diffPluginKey, {
+          const tr = editor.state.tr.setMeta(diffPluginKey, {
             setChanges: [],
           });
-          currentEditor.view.dispatch(tr);
+          editor.view.dispatch(tr);
         },
-      }),
-      []
-    );
 
-    const editor = useEditor({
-      extensions: [
-        StarterKit,
-        Link.configure({
-          openOnClick: false,
-        }),
-        CodeBlockLowlight.configure({
-          lowlight,
-        }),
-        Frontmatter,
-        DiffExtension,
-      ],
-      content: markdownToHtml(content),
-      editable: !readOnly,
-      immediatelyRender: false,
-      onCreate: ({ editor }) => {
-        editorRef.current = editor;
-        if (showDiff) {
-          computeDiffs();
-        }
-      },
-      onUpdate: ({ editor }) => {
-        if (onChange) {
-          const html = editor.getHTML();
-          const markdown = turndownService.turndown(html);
-          onChange(markdown);
-        }
-      },
-    });
-
-    const computeDiffs = () => {
-      if (!editor || !originalContent) return;
-
-      const oldHTML = markdownToHtml(originalContent);
-
-      // Create a temporary DOM element to parse the old HTML
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = oldHTML;
-
-      // Use DOMParser to convert HTML to ProseMirror document
-      const parser = DOMParser.fromSchema(editor.state.schema);
-      const oldDocNode = parser.parse(tempDiv);
-      const newDocNode = editor.state.doc;
-
-      const {
-        text: oldText,
-        positions: oldMap,
-        nodeTypes: oldNodeTypes,
-      } = getPlainTextAndMap(oldDocNode);
-      const { text: newText, positions: newMap } =
-        getPlainTextAndMap(newDocNode);
-
-      const diffs = computeDiff(oldText, newText);
-      const changes: Change[] = [];
-      let oldIndex = 0;
-      let newIndex = 0;
-
-      for (const d of diffs) {
-        const len = d.value.length;
-        if (d.type === "added") {
-          // For added text, mark the range in the new document
-          if (len > 0 && newIndex < newMap.length) {
-            const from = newMap[newIndex];
-            const toIndex = Math.min(newIndex + len - 1, newMap.length - 1);
-            const to = newMap[toIndex] + 1;
-
-            if (from !== undefined && to !== undefined && from < to) {
-              changes.push({
-                id: uid(),
-                type: "insert",
-                from,
-                to,
-                text: d.value,
-              });
+        /**
+         * Reset content to a specific string (used for Discard All)
+         */
+        resetContent: (newContent: string) => {
+          if (editor) {
+            editor.commands.setContent(markdownToHtml(newContent));
+            if (showDiff) {
+              computeDiffs(editor);
             }
           }
-          newIndex += len;
-        } else if (d.type === "removed") {
-          // For removed text, insert a widget at the current position
-          if (len > 0) {
-            // Get the node type from the old document
-            const nodeType =
-              oldIndex < oldNodeTypes.length
-                ? oldNodeTypes[oldIndex]
-                : "paragraph";
-
-            const from =
-              newIndex < newMap.length
-                ? newMap[newIndex]
-                : editor.state.doc.content.size;
-            changes.push({
-              id: uid(),
-              type: "delete",
-              from,
-              to: from,
-              text: d.value,
-              nodeType, // Pass the original node type
-            });
-          }
-          oldIndex += len;
-        } else {
-          // Unchanged text
-          oldIndex += len;
-          newIndex += len;
-        }
-      }
-
-      const tr = editor.state.tr.setMeta(diffPluginKey, {
-        setChanges: changes,
-      });
-      editor.view.dispatch(tr);
-    };
-
-    // useEffect(() => {
-    //   if (showDiff) {
-    //     computeDiffs();
-    //   }
-    // }, [content, originalContent, showDiff, editor]);
+        },
+      }),
+      [editor, showDiff, computeDiffs]
+    );
 
     const handleBold = useCallback(() => {
       editor?.chain().focus().toggleBold().run();
