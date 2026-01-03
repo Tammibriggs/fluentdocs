@@ -19,6 +19,8 @@ declare module "next-auth" {
   interface User {
     githubUsername?: string;
     githubId?: number;
+    tier?: string;
+    scanCredits?: number;
   }
 }
 
@@ -31,6 +33,18 @@ export const authOptions: NextAuthOptions = {
       authorization: {
         params: { scope: "repo read:user user:email offline_access" },
       },
+      profile(profile) {
+        return {
+          id: profile.id.toString(),
+          name: profile.name || profile.login,
+          email: profile.email,
+          image: profile.avatar_url,
+          githubUsername: profile.login,
+          githubId: profile.id,
+          tier: "free",
+          scanCredits: 100,
+        };
+      },
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
@@ -40,7 +54,9 @@ export const authOptions: NextAuthOptions = {
       // First login, store GitHub info and tokens
       if (user && account) {
         token.id = user.id;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         token.githubUsername = profile && (profile as any).login;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         token.githubId = (profile && (profile as any).id) || undefined;
         token.githubAccessToken = account.access_token;
         token.accessTokenExpires = account.expires_at
@@ -73,10 +89,6 @@ export const authOptions: NextAuthOptions = {
     },
 
     async signIn({ user, account, profile }) {
-      if (account?.provider === "github" && profile) {
-        user.githubUsername = (profile as any).login;
-        user.githubId = (profile as any).id;
-      }
       return true;
     },
   },

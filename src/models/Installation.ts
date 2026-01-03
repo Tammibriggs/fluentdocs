@@ -6,6 +6,7 @@ export interface IInstallation extends Document {
   githubUsername: string;
   githubOwner: string;
   ownerType: "user" | "organization";
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   permissions: any;
   githubRepoIds: number[];
   createdAt: Date;

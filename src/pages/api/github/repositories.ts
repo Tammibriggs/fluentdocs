@@ -5,6 +5,10 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  if (req.method !== "GET") {
+    return res.status(405).json({ message: "Method not allowed" });
+  }
+
   const { installation_id } = req.query;
 
   if (!installation_id) {
@@ -27,14 +31,20 @@ export default async function handler(
       { per_page: 100 }
     );
 
+    interface GitHubRepo {
+      id: number;
+      full_name: string;
+      created_at: string;
+    }
+
     // Sort repositories from new to old (by created_at desc)
-    const sortedRepos = allRepos.sort(
-      (a: any, b: any) =>
+    const sortedRepos = (allRepos as unknown as GitHubRepo[]).sort(
+      (a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
     // Return only the five newest repositories
-    const repos = sortedRepos.slice(0, 5).map((repo: any) => ({
+    const repos = sortedRepos.slice(0, 5).map((repo) => ({
       id: repo.id,
       name: repo.full_name,
     }));

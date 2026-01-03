@@ -124,6 +124,7 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
 
       onUpdateDocChange(currentDoc.id, {
         status: "reviewed",
+        hasBeenReviewed: true,
         finalDoc: currentDoc.finalDoc || currentDoc.suggestedDoc,
       });
 
@@ -167,6 +168,7 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
       onUpdateDocChange(currentDoc.id, {
         finalDoc: currentDoc.suggestedDoc,
         status: "edited",
+        hasBeenReviewed: false,
       });
       setConfirmDialog({ show: false, type: "accept-all" });
     }
@@ -204,8 +206,8 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
           ? "Pull request updated successfully!"
           : "Pull request created successfully!"
       );
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
-      console.error("Error creating PR:", error);
       const message =
         error.response?.data?.message ||
         "Failed to create pull request. Please try again.";

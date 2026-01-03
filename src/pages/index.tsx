@@ -22,6 +22,7 @@ import Button from "../components/Button";
 import SectionBadge from "../components/SectionBadge";
 import FeatureCard from "../components/FeatureCard";
 import BenefitCard from "../components/BenefitCard";
+import PricingCard from "../components/PricingCard";
 import Head from "next/head";
 import Link from "next/link";
 
@@ -29,6 +30,7 @@ export default function Home() {
   const { data: session } = useSession();
   const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
   const [hasInstallation, setHasInstallation] = useState<boolean | null>(null);
+  const [userTier, setUserTier] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -53,6 +55,14 @@ export default function Home() {
           setHasInstallation(false);
           setSetupComplete(false);
         });
+
+      // Fetch user tier
+      axios
+        .get("/api/user/settings")
+        .then((res) => {
+          setUserTier(res.data.tier || "free");
+        })
+        .catch((err) => console.error("Error fetching user tier:", err));
     }
   }, [session]);
 
@@ -83,21 +93,21 @@ export default function Home() {
               Features
             </a>
             <a
-              href="#how-it-works"
-              className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
-            >
-              Integration
-            </a>
-            <a
               href="#benefits"
               className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
             >
               Benefits
             </a>
+            <a
+              href="#pricing"
+              className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
+            >
+              Pricing
+            </a>
           </div>
-          {session ? (
-            <div className="flex items-center gap-6">
-              <div className="hidden md:flex items-center gap-3 px-3 py-1.5 bg-slate-900/50 rounded-full border border-slate-800/50">
+          <div className="flex items-center gap-3 px-3 py-1.5 bg-slate-900/50 rounded-full border border-slate-800/50">
+            {session ? (
+              <>
                 <Image
                   src={session.user?.image || "/default-avatar.png"}
                   alt="User Avatar"
@@ -108,25 +118,23 @@ export default function Home() {
                 <span className="text-xs font-medium text-slate-300">
                   {session.user?.name}
                 </span>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => signOut()}
-                className="px-4! py-2! text-xs! font-semibold! border-slate-800! hover:bg-slate-900!"
+                <button
+                  onClick={() => signOut()}
+                  className="text-sm cursor-pointer font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button
+                className="text-sm cursor-pointer font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 flex items-center dark:hover:text-gray-200"
+                onClick={() => signIn("github")}
               >
-                Sign Out
-              </Button>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              className="px-4! py-2! text-xs! font-semibold! border-slate-800! hover:bg-slate-900!"
-              onClick={() => signIn("github")}
-            >
-              <Github className="w-4 h-4 mr-2" />
-              Sign In
-            </Button>
-          )}
+                <Github className="w-4 h-4 mr-2" />
+                Sign In
+              </button>
+            )}
+          </div>
         </div>
       </nav>
 
@@ -166,7 +174,7 @@ export default function Home() {
                 <Button
                   // variant="glow"
                   className="sm:w-auto cursor-pointer whitespace-nowrap bg-green-600 hover:bg-green-700 text-white"
-                  onClick={() => router.push(`/onboarding`)}
+                  onClick={() => router.push(`/dashboard`)}
                 >
                   <Github className="w-4 h-4 mr-2" />
                   Continue Setup
@@ -430,6 +438,96 @@ export default function Home() {
               </span>
             </div>
           </div> */}
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section
+        id="pricing"
+        className="py-20 bg-slate-950 relative border-t border-slate-900"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <SectionBadge text="Pricing" />
+            <h2 className="text-3xl lg:text-4xl font-bold text-white mb-4">
+              Simple, transparent pricing
+            </h2>
+            <p className="text-slate-400 max-w-2xl mx-auto">
+              Choose the plan that fits your needs. Start for free and upgrade
+              as you grow.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <PricingCard
+              title="Free Forever"
+              price="Free"
+              description="Perfect for hobbyists and solo developers getting started."
+              requiresKey={true}
+              isActive={userTier === "free"}
+              features={[
+                { text: "100 scan credits per month", included: true },
+                {
+                  text: "Diff editor for reviewing suggestions",
+                  included: true,
+                },
+                {
+                  text: "2 Workspace",
+                  included: true,
+                  note: "",
+                },
+                {
+                  text: "Monorepo Docs Support",
+                  included: true,
+                  note: "Code and docs in same repository",
+                },
+                { text: "External Docs Support", included: false },
+                { text: "Unlimited scan credits", included: false },
+              ]}
+              ctaText="Get Started"
+              ctaVariant="outline"
+            />
+            <PricingCard
+              title="Pro"
+              price="$10"
+              description="For professional developers and small teams needing more power."
+              requiresKey={true}
+              isActive={userTier === "pro"}
+              highlighted={true}
+              comingSoon={true}
+              features={[
+                { text: "Unlimited scan credits", included: true },
+                {
+                  text: "Diff editor for reviewing suggestions",
+                  included: true,
+                },
+                { text: "Unlimited Workspaces", included: true },
+                // { text: "Monorepo Docs Support", included: true },
+                {
+                  text: "Monorepo and External Docs Support",
+                  included: true,
+                  note: "Docs live in thesame or external repository",
+                },
+              ]}
+              ctaText="Upgrade to Pro"
+              ctaVariant="glow"
+            />
+            <PricingCard
+              title="Enterprise"
+              price="$35"
+              description="Complete solution for organizations. No API key required."
+              requiresKey={false}
+              isActive={userTier === "enterprise"}
+              comingSoon={true}
+              features={[
+                { text: "Everything in Pro", included: true },
+                // { text: "LLM API Key Included", included: true },
+                { text: "Priority Support", included: true },
+              ]}
+              ctaText="Contact Sales"
+              ctaVariant="outline"
+            />
+          </div>
         </div>
       </section>
 

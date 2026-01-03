@@ -59,11 +59,18 @@ export default async function handler(
       },
       { abortEarly: false }
     );
-  } catch (validationError: any) {
-    return res.status(422).json({
-      message: "Validation failed",
-      errors: validationError.errors,
-    });
+  } catch (validationError: unknown) {
+    if (
+      validationError &&
+      typeof validationError === "object" &&
+      "errors" in validationError
+    ) {
+      return res.status(422).json({
+        message: "Validation failed",
+        errors: (validationError as { errors: string[] }).errors,
+      });
+    }
+    return res.status(500).json({ message: "Internal server error" });
   }
 
   const docsPathArray = docsPath
@@ -103,6 +110,19 @@ export default async function handler(
       return res.status(404).json({ message: "User not found" });
     }
 
+    // Check workspace limit for free tier
+    if (user.tier === "free") {
+      const workspaceCount = await Workspace.countDocuments({
+        userId: user._id,
+      });
+      if (workspaceCount >= 2) {
+        return res.status(422).json({
+          message:
+            "Free tier users are limited to 2 workspaces. Please upgrade to create more.",
+        });
+      }
+    }
+
     const installation = await Installation.findOne({
       githubInstallationId: installationId,
     });
@@ -138,8 +158,13 @@ export default async function handler(
           repo: githubRepoName,
           path: path,
         });
-      } catch (error: any) {
-        if (error.status === 404) {
+      } catch (error: unknown) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "status" in error &&
+          (error as { status: number }).status === 404
+        ) {
           nonExistentPaths.push(path);
         } else {
           // Re-throw other errors

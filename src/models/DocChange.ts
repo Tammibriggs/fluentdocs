@@ -11,6 +11,7 @@ export interface IDocChange extends Document {
   patches: Array<{ search: string; replace: string }>;
   affectedChunks: Array<number>;
   status: "pending" | "edited" | "reviewed";
+  hasBeenReviewed: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,6 +67,10 @@ const docChangeSchema = new Schema<IDocChange>(
       enum: ["pending", "edited", "reviewed"],
       default: "pending",
       required: true,
+    },
+    hasBeenReviewed: {
+      type: Boolean,
+      default: false,
     },
   },
   {

@@ -1,4 +1,4 @@
-import { useState, FC, useEffect, useCallback, useRef } from "react";
+import { useState, FC, useEffect, useCallback } from "react";
 import axios from "axios";
 import ActivityItem, { Activity } from "./ActivityItem";
 import { GitPullRequest, Lightbulb, Loader } from "lucide-react";
@@ -23,25 +23,25 @@ const FILTERS: {
 
 function RecentActivity({
   automationMode,
+  workspaceId,
 }: {
   automationMode: "pull-request" | "suggest-only";
+  workspaceId: string;
 }) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Track change event streams that are currently active (for pending/processing items)
-  const workspaceIdRef = useRef<string | null>(null);
-
   // Fetch initial change events
   useEffect(() => {
     const fetchChangeEvents = async () => {
       try {
         setLoading(true);
-        const response = await axios.get("/api/dashboard/change-events");
+        const url = `/api/dashboard/change-events?workspaceId=${workspaceId}`;
+
+        const response = await axios.get(url);
         setActivities(response.data.changeEvents);
-        workspaceIdRef.current = response.data.workspaceId;
         setError(null);
       } catch (err) {
         console.error("Error fetching change events:", err);
@@ -51,9 +51,12 @@ function RecentActivity({
         setLoading(false);
       }
     };
-
-    fetchChangeEvents();
-  }, []);
+    if (workspaceId) {
+      fetchChangeEvents();
+    } else {
+      setLoading(false);
+    }
+  }, [workspaceId]);
 
   // Handle new change event notifications from workspace stream
   const handleNewChangeEvent = useCallback(
@@ -63,11 +66,6 @@ function RecentActivity({
 
       const changeEventId = notification?.data?.changeEventId;
       if (!changeEventId) return;
-
-      // Update workspaceIdRef if provided in the notification
-      if ((notification as any).workspace_id) {
-        workspaceIdRef.current = (notification as any).workspace_id;
-      }
 
       // Fetch the specific change event and add it if not already present
       (async () => {
@@ -80,8 +78,14 @@ function RecentActivity({
           if (!fetched || !fetched.id) return;
 
           setActivities((prev) => {
-            // Avoid duplicates
-            if (prev.some((a) => a.id === fetched.id)) return prev;
+            // Update if exists, otherwise prepend
+            if (prev.some((a) => a.id === fetched.id)) {
+              return prev.map((a) =>
+                a.id === fetched.id
+                  ? { ...a, status: notification.data.status }
+                  : a
+              );
+            }
             // Prepend the new event
             return [fetched, ...prev];
           });
@@ -99,6 +103,7 @@ function RecentActivity({
   // Handle progress updates for a specific change event
   const handleProgressUpdate = useCallback(
     (changeEventId: string, progress: SSEProgress) => {
+      console.log(progress);
       setActivities((prev) =>
         prev.map((activity) => {
           if (activity.id === changeEventId) {
@@ -110,6 +115,7 @@ function RecentActivity({
                 | "processing"
                 | "completed"
                 | "failed",
+              details: progress.details,
             };
           }
           return activity;
@@ -119,8 +125,18 @@ function RecentActivity({
     []
   );
 
+  const handleRetry = useCallback((changeEventId: string) => {
+    setActivities((prev) =>
+      prev.map((activity) =>
+        activity.id === changeEventId
+          ? { ...activity, status: "pending" }
+          : activity
+      )
+    );
+  }, []);
+
   // Connect to workspace stream for new events
-  useWorkspaceStream(workspaceIdRef.current, handleNewChangeEvent, (err) =>
+  useWorkspaceStream(workspaceId, handleNewChangeEvent, (err) =>
     console.error("[RecentActivity] Workspace stream error:", err)
   );
 
@@ -184,10 +200,10 @@ function RecentActivity({
             <ActivityItemWithStream
               key={activity.id}
               activity={activity}
-              workspaceId={workspaceIdRef.current}
               onProgressUpdate={(progress) =>
                 handleProgressUpdate(activity.id, progress)
               }
+              onRetry={() => handleRetry(activity.id)}
             />
           ))
         ) : (
@@ -207,12 +223,12 @@ function RecentActivity({
  */
 function ActivityItemWithStream({
   activity,
-  workspaceId,
   onProgressUpdate,
+  onRetry,
 }: {
   activity: Activity;
-  workspaceId: string | null;
   onProgressUpdate: (progress: SSEProgress) => void;
+  onRetry: () => void;
 }) {
   const shouldStream =
     activity.status === "pending" || activity.status === "processing";
@@ -224,7 +240,7 @@ function ActivityItemWithStream({
     (err) => console.error(`Error on stream for ${activity.id}:`, err)
   );
 
-  return <ActivityItem activity={activity} />;
+  return <ActivityItem activity={activity} onRetry={onRetry} />;
 }
 
 export default RecentActivity;

@@ -20,6 +20,7 @@ export interface DocChangeData {
   finalDoc?: string;
   diffSummary: string;
   status: DocChangeStatus;
+  hasBeenReviewed?: boolean;
   diffBlocks?: DiffBlock[];
 }
 

@@ -3,12 +3,13 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 import axios from "axios";
 import dbConnect from "@/utils/dbConnect";
+// Ensure Installation is imported BEFORE Repository to register the schema for population
+import Installation, { IInstallation } from "@/models/Installation";
+import Repository from "@/models/Repository";
 import ChangeEvent from "@/models/ChangeEvent";
 import DocChange from "@/models/DocChange";
-import Repository from "@/models/Repository";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
-import { getInstallationOctokitRest, getOctokitApp } from "@/utils/octokitApp";
-import * as yup from "yup";
+import { getInstallationOctokitRest } from "@/utils/octokitApp";
 
 export default async function handler(
   req: NextApiRequest,
@@ -57,16 +58,17 @@ export default async function handler(
     }
 
     // Fetch the repository
-    const repository = await Repository.findById(changeEvent.repoId).populate(
-      "installationId"
-    );
+    const repository = await Repository.findById(changeEvent.repoId).populate({
+      path: "installationId",
+      model: Installation,
+    });
 
     if (!repository) {
       return res.status(404).json({ message: "Repository not found" });
     }
 
     // Use Octokit to create PR
-    const installation = repository.installationId as any;
+    const installation = repository.installationId as unknown as IInstallation;
     if (!installation || !installation.githubInstallationId) {
       return res
         .status(400)
@@ -204,7 +206,7 @@ export default async function handler(
 This PR contains documentation updates suggested by **FluentDocs** based on recent code changes in the following commits:
 ${changeEvent.commits
   .map(
-    (c: any) =>
+    (c: { sha: string; message: string }) =>
       `- [${c.sha.substring(0, 7)}](https://github.com/${
         repository.githubOwner
       }/${repository.name}/commit/${c.sha}): ${c.message}`

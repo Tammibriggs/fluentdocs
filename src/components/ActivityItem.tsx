@@ -5,10 +5,13 @@ import {
   Loader,
   Icon as LucideIcon,
   ChevronDown,
+  RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
 import { FC, useState } from "react";
 import ActivityDetails from "./ActivityDetails";
+import axios from "axios";
+import { toast } from "react-toastify";
 
 export interface Activity {
   id: string;
@@ -25,12 +28,6 @@ export interface Activity {
     };
     potentiallyOutdatedDocs: string[];
     outdatedDocs: string[];
-    issues: {
-      codeReference: string;
-      docFile: string;
-      issueSummary: string;
-      suggestedStatus: string;
-    }[];
     pullRequestUrl?: string;
   };
 }
@@ -53,16 +50,35 @@ const truncate = (text: string, length = 200) =>
 
 const ActivityItem: FC<{
   activity: Activity;
-}> = ({ activity }) => {
+  onRetry?: () => void;
+}> = ({ activity, onRetry }) => {
   const Icon =
     activity.automationMode === "pull-request"
       ? ICONS["pull-request"]
       : ICONS["suggestion"];
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   // When pending or processing, the item should be non-expandable and show a loader
   const isLocked =
     activity.status === "pending" || activity.status === "processing";
+
+  const handleRetry = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isRetrying) return;
+
+    setIsRetrying(true);
+    try {
+      await axios.post(`/api/dashboard/change-events/${activity.id}`);
+      toast.success("Retry started");
+      if (onRetry) onRetry();
+    } catch (error) {
+      console.error("Error retrying activity:", error);
+      toast.error("Failed to retry activity");
+    } finally {
+      setIsRetrying(false);
+    }
+  };
 
   // Whether this activity detected any outdated documentation files
   const hasOutdatedDocs =
@@ -70,6 +86,7 @@ const ActivityItem: FC<{
     activity.details.outdatedDocs &&
     activity.details.outdatedDocs.length > 0;
 
+  console.log(activity);
   return (
     <div className="border-b border-slate-800 last:border-b-0">
       <div
@@ -109,13 +126,28 @@ const ActivityItem: FC<{
             {truncate(activity.summary, 200)}
           </p>
           <div className="flex items-center justify-between mt-2">
-            <span
-              className={`text-xs font-medium capitalize ${
-                STATUS_STYLES[activity.status]
-              }`}
-            >
-              {activity.status}
-            </span>
+            <div className="flex items-center gap-3">
+              <span
+                className={`text-xs font-medium capitalize ${
+                  STATUS_STYLES[activity.status]
+                }`}
+              >
+                {activity.status}
+              </span>
+              {activity.status === "failed" && (
+                <button
+                  onClick={handleRetry}
+                  disabled={isRetrying}
+                  className="flex items-center gap-1 cursor-pointer text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors disabled:opacity-50"
+                  title="Retry processing"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${isRetrying ? "animate-spin" : ""}`}
+                  />
+                  {isRetrying ? "Retrying..." : "Retry"}
+                </button>
+              )}
+            </div>
             {/* Action Buttons: hidden while pending/processing or when no outdated docs detected */}
             {!isLocked && hasOutdatedDocs && (
               <div className="flex items-center gap-2">

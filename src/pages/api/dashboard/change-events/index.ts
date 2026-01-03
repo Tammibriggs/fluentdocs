@@ -24,8 +24,16 @@ export default async function handler(
 
     await dbConnect();
 
-    // Get user's workspace
-    const workspace = await Workspace.findOne({ userId: session.user.id });
+    const { workspaceId } = req.query;
+
+    if (!workspaceId) {
+      return res.status(400).json({ message: "workspaceId is required" });
+    }
+
+    const workspace = await Workspace.findOne({
+      _id: workspaceId,
+      userId: session.user.id,
+    });
 
     if (!workspace) {
       return res.status(404).json({ message: "Workspace not found" });
@@ -42,14 +50,17 @@ export default async function handler(
     }
 
     // Fetch change events for this repository, sorted by creation date (newest first)
+    // Filter out 'doc-only' events as per requirements
     const changeEvents = await ChangeEvent.find({
       repoId: repository._id,
+      type: { $ne: "doc-only" },
     })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
 
     // Transform change events to match frontend Activity interface
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const activities = changeEvents.map((event: any) => {
       // Track file history to get final state of all files
       const { filesAdded, filesModified, filesRemoved } = trackFileHistory(

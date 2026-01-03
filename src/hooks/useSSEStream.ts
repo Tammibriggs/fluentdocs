@@ -5,7 +5,17 @@ export interface SSEProgress {
   status: "pending" | "processing" | "skipped" | "completed" | "failed";
   message: string;
   timestamp: string;
-  details: Record<string, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  details: {
+    codeChanges: {
+      added: string[];
+      modified: string[];
+      deleted: string[];
+    };
+    potentiallyOutdatedDocs: string[];
+    outdatedDocs: string[];
+    pullRequestUrl?: string;
+  };
 }
 
 export interface WorkspaceNotification {
@@ -38,14 +48,23 @@ export function useWorkspaceStream(
 ) {
   const eventSourceRef = useRef<EventSource | null>(null);
   const isConnectedRef = useRef(false);
+  const onNewChangeEventRef = useRef(onNewChangeEvent);
+  const onErrorRef = useRef(onError);
+
+  // keep refs up to date without re-running effect
+  useEffect(() => {
+    onNewChangeEventRef.current = onNewChangeEvent;
+    onErrorRef.current = onError;
+  }, [onNewChangeEvent, onError]);
+
+  const agentUrl =
+    options.agentUrl ||
+    process.env.NEXT_PUBLIC_AGENT_URL ||
+    "http://localhost:3001";
 
   useEffect(() => {
     if (!workspaceId) return;
 
-    const agentUrl =
-      options.agentUrl ||
-      process.env.NEXT_PUBLIC_AGENT_URL ||
-      "http://localhost:3001";
     const streamUrl = `${agentUrl}/events/workspace/${workspaceId}`;
 
     console.log("[WorkspaceStream] Connecting to:", streamUrl);
@@ -61,7 +80,7 @@ export function useWorkspaceStream(
       eventSourceRef.current.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          onNewChangeEvent(data);
+          onNewChangeEventRef.current(data);
         } catch (err) {
           console.error("[WorkspaceStream] Parse error:", err);
         }
@@ -70,15 +89,12 @@ export function useWorkspaceStream(
       eventSourceRef.current.onerror = (error) => {
         console.error("[WorkspaceStream] Error:", error);
         isConnectedRef.current = false;
-        if (onError) {
-          onError(new Error("Workspace stream connection error"));
-        }
-        // Browser will auto-reconnect
+        onErrorRef.current?.(new Error("Workspace stream connection error"));
       };
     } catch (err) {
       console.error("[WorkspaceStream] Setup error:", err);
-      if (onError && err instanceof Error) {
-        onError(err);
+      if (onErrorRef.current && err instanceof Error) {
+        onErrorRef.current(err);
       }
     }
 
@@ -90,7 +106,7 @@ export function useWorkspaceStream(
         isConnectedRef.current = false;
       }
     };
-  }, [workspaceId, onNewChangeEvent, onError, options]);
+  }, [workspaceId, agentUrl]);
 
   return {
     isConnected: isConnectedRef.current,
@@ -125,13 +141,14 @@ export function useChangeEventStream(
     onErrorRef.current = onError;
   }, [onProgress, onError]);
 
+  const agentUrl =
+    options.agentUrl ||
+    process.env.NEXT_PUBLIC_AGENT_URL ||
+    "http://localhost:3001";
+
   useEffect(() => {
     if (!changeEventId) return;
 
-    const agentUrl =
-      options.agentUrl ||
-      process.env.NEXT_PUBLIC_AGENT_URL ||
-      "http://localhost:3001";
     const streamUrl = `${agentUrl}/events/changeevent/${changeEventId}`;
 
     try {
@@ -159,8 +176,8 @@ export function useChangeEventStream(
         onErrorRef.current?.(new Error("Change event stream connection error"));
       };
     } catch (err) {
-      if (onError && err instanceof Error) {
-        onError(err);
+      if (onErrorRef.current && err instanceof Error) {
+        onErrorRef.current(err);
       }
     }
 
@@ -171,7 +188,7 @@ export function useChangeEventStream(
         isConnectedRef.current = false;
       }
     };
-  }, [changeEventId, options]);
+  }, [changeEventId, agentUrl]);
 
   return {
     isConnected: isConnectedRef.current,

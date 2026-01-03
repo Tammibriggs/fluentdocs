@@ -40,6 +40,7 @@ export default async function handler(
 
   const {
     workspaceId,
+    name,
     githubRepoName,
     docsPath,
     automationMode,
@@ -51,6 +52,7 @@ export default async function handler(
     await manageRepositorySchema.validate(
       {
         workspaceId,
+        name,
         githubRepoName,
         docsPath,
         automationMode,
@@ -58,11 +60,18 @@ export default async function handler(
       },
       { abortEarly: false }
     );
-  } catch (validationError: any) {
-    return res.status(422).json({
-      message: "Validation failed",
-      errors: validationError.errors,
-    });
+  } catch (validationError: unknown) {
+    if (
+      validationError &&
+      typeof validationError === "object" &&
+      "errors" in validationError
+    ) {
+      return res.status(422).json({
+        message: "Validation failed",
+        errors: (validationError as { errors: string[] }).errors,
+      });
+    }
+    return res.status(500).json({ message: "Internal server error" });
   }
 
   const docsPathArray = docsPath
@@ -131,8 +140,13 @@ export default async function handler(
         repo: githubRepoName,
       });
       repoDetails = repoRes.data;
-    } catch (err: any) {
-      if (err.status === 404) {
+    } catch (err: unknown) {
+      if (
+        err &&
+        typeof err === "object" &&
+        "status" in err &&
+        (err as { status: number }).status === 404
+      ) {
         return res.status(404).json({
           message:
             "Repository not found or not accessible by this installation.",
@@ -152,8 +166,13 @@ export default async function handler(
           repo: githubRepoName,
           path: path,
         });
-      } catch (error: any) {
-        if (error.status === 404) {
+      } catch (error: unknown) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "status" in error &&
+          (error as { status: number }).status === 404
+        ) {
           nonExistentPaths.push(path);
         } else {
           throw error;
@@ -178,6 +197,7 @@ export default async function handler(
       await Repository.deleteMany({ workspaceId: workspace._id });
       await DocEmbedding.deleteMany({ workspaceId: workspace._id });
 
+      workspace.name = name;
       workspace.automationMode = automationMode;
       await workspace.save();
       const newRepository = new Repository({
@@ -197,6 +217,7 @@ export default async function handler(
       });
     }
 
+    workspace.name = name;
     workspace.automationMode = automationMode;
     await workspace.save();
 

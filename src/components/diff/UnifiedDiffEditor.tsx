@@ -26,7 +26,11 @@ const UnifiedDiffEditor = forwardRef<TiptapEditorRef, UnifiedDiffEditorProps>(
                 key={docChange.id}
                 content={docChange.finalDoc || docChange.suggestedDoc}
                 originalContent={docChange.originalDoc}
-                showDiff={docChange.status !== "reviewed" || !pullRequestUrl}
+                showDiff={
+                  !docChange.hasBeenReviewed &&
+                  docChange.status !== "reviewed" &&
+                  !pullRequestUrl
+                }
                 onChange={onContentChange}
               />
             </div>

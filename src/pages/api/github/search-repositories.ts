@@ -44,14 +44,24 @@ export default async function handler(
       { per_page: 100 }
     );
 
+    interface GitHubRepo {
+      id: number;
+      full_name: string;
+      created_at: string;
+      owner: {
+        id: number;
+        login: string;
+      };
+    }
+
     // Sort repositories from new to old (by created_at desc)
-    const sortedRepos = allRepos.sort(
-      (a: any, b: any) =>
+    const sortedRepos = (allRepos as unknown as GitHubRepo[]).sort(
+      (a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
     // Filter repositories by search query (case-insensitive, in name, owner matches)
-    const filteredRepos = sortedRepos.filter((repo: any) => {
+    const filteredRepos = sortedRepos.filter((repo) => {
       const nameMatch = repo.full_name
         .toLowerCase()
         .includes(String(q).toLowerCase());
@@ -61,18 +71,25 @@ export default async function handler(
     });
 
     // Return only the five newest repositories
-    const repos = filteredRepos.slice(0, 5).map((repo: any) => ({
+    const repos = filteredRepos.slice(0, 5).map((repo) => ({
       id: repo.id,
       name: repo.full_name,
       ownerId: repo.owner.id,
     }));
 
     return res.status(200).json(repos);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error searching repositories:", error);
 
-    return res.status(error.status || 500).json({
-      message: error.message || "Internal Server Error",
+    const status =
+      error && typeof error === "object" && "status" in error
+        ? (error as { status: number }).status
+        : 500;
+    const message =
+      error instanceof Error ? error.message : "Internal Server Error";
+
+    return res.status(status).json({
+      message,
     });
   }
 }

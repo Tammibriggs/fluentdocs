@@ -11,10 +11,9 @@ import Link from "@tiptap/extension-link";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { createLowlight, common } from "lowlight";
 import { marked } from "marked";
-// @ts-ignore
 import TurndownService from "turndown";
 import { Frontmatter } from "./FrontmatterExtension";
-import { DOMParser } from "@tiptap/pm/model";
+import { DOMParser as ProseMirrorDOMParser } from "@tiptap/pm/model";
 import { computeDiff } from "@/utils/diffUtils";
 import {
   DiffExtension,
@@ -37,6 +36,7 @@ const turndownService = new TurndownService({
 // Add custom rule for list items to prevent extra spacing and use correct marker
 turndownService.addRule("listItem", {
   filter: "li",
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   replacement: (content: string, node: any, options: any) => {
     content = content
       .replace(/^\n+/, "") // remove leading newlines
@@ -59,7 +59,7 @@ turndownService.addRule("heading", {
   replacement: (content, node) => {
     const level = node.nodeName.charAt(1);
     const prefix = "#".repeat(Number(level));
-    return `\n\n${prefix} ${content}`;
+    return `\n\n${prefix} ${content.trim()}`;
   },
 });
 
@@ -71,6 +71,7 @@ turndownService.addRule("frontmatter", {
       node.getAttribute("data-type") === "frontmatter"
     );
   },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   replacement: (content: string, node: any) => {
     // The content might contain HTML tags if there are diff decorations
     // We need to extract just the text content
@@ -106,11 +107,13 @@ function uid() {
   return Math.random().toString(36).slice(2, 9);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getPlainTextAndMap(doc: any) {
   const pieces: string[] = [];
   const positions: number[] = [];
   const nodeTypes: string[] = []; // Track node types
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   doc.descendants((node: any, pos: number) => {
     if (node.isText) {
       const text = node.text + " " || "";
@@ -123,7 +126,11 @@ function getPlainTextAndMap(doc: any) {
     }
   });
 
-  return { text: pieces.join(""), positions, nodeTypes };
+  return {
+    text: pieces.join(""),
+    positions,
+    nodeTypes,
+  };
 }
 
 interface TiptapEditorProps {
@@ -185,7 +192,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
       },
     });
 
-    console.log(content);
+    console.log(showDiff);
 
     /**
      * Handles accepting a change:
@@ -339,6 +346,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
     }, [handleAcceptChange, handleDiscardChange]);
 
     const computeDiffs = useCallback(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (targetEditor?: any) => {
         const e = targetEditor || editor;
         if (!e || !originalContent) return;
@@ -350,7 +358,7 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
         tempDiv.innerHTML = oldHTML;
 
         // Use DOMParser to convert HTML to ProseMirror document
-        const parser = DOMParser.fromSchema(e.state.schema);
+        const parser = ProseMirrorDOMParser.fromSchema(e.state.schema);
         const oldDocNode = parser.parse(tempDiv);
         const newDocNode = e.state.doc;
 
@@ -488,9 +496,9 @@ const TiptapEditor = forwardRef<TiptapEditorRef, TiptapEditorProps>(
         resetContent: (newContent: string) => {
           if (editor) {
             editor.commands.setContent(markdownToHtml(newContent));
-            if (showDiff) {
-              computeDiffs(editor);
-            }
+            // if (showDiff) {
+            computeDiffs(editor);
+            // }
           }
         },
       }),

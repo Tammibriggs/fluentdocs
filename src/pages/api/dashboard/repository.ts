@@ -4,6 +4,7 @@ import dbConnect from "@/utils/dbConnect";
 import Repository from "@/models/Repository";
 import Workspace from "@/models/Workspace";
 import Installation from "@/models/Installation";
+import ChangeEvent from "@/models/ChangeEvent";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
 import { getInstallationOctokitRest } from "@/utils/octokitApp";
 
@@ -26,15 +27,13 @@ export default async function handler(
     // Find the user's workspace
     const workspace = await Workspace.findOne({ userId: session.user.id });
     if (!workspace) {
-      return res.status(404).json({ message: "No workspace found for user" });
+      return res.status(200).json(null); // Return null instead of 404 to indicate no workspace yet
     }
 
     // Fetch the repository for this workspace
     const repository = await Repository.findOne({ workspaceId: workspace._id });
     if (!repository) {
-      return res
-        .status(404)
-        .json({ message: "No repository found for workspace" });
+      return res.status(200).json(null); // Return null instead of 404
     }
 
     const installation = await Installation.findById(repository.installationId);
@@ -42,17 +41,16 @@ export default async function handler(
       return res.status(404).json({ message: "Installation not found" });
     }
 
-    const octokit = await getInstallationOctokitRest(
-      installation.githubInstallationId
-    );
+    // Fetch the last change event for this workspace to get the last sync date
+    const lastEvent = await ChangeEvent.findOne({
+      workspaceId: workspace._id,
+    })
+      .sort({ createdAt: -1 })
+      .select("createdAt");
 
-    const { data: branch } = await octokit.repos.getBranch({
-      owner: repository.githubOwner,
-      repo: repository.name,
-      branch: repository.defaultBranch,
-    });
-
-    const lastCommit = branch.commit.sha.substring(0, 7);
+    const lastSyncDate = lastEvent
+      ? lastEvent.createdAt.toISOString()
+      : "Never";
 
     return res.status(200).json({
       workspaceId: repository.workspaceId,
@@ -60,9 +58,9 @@ export default async function handler(
       githubOwner: repository.githubOwner,
       defaultBranch: repository.defaultBranch,
       docsPath: repository.docsPath,
-      lastCommit: lastCommit,
+      lastCommit: lastSyncDate,
       commitsProcessed: 0, // Placeholder, replace with real value
-      installationId: installation.githubInstallationId, // Add installationId to response
+      installationId: installation.githubInstallationId,
       automationMode: workspace.automationMode,
       status: repository.status,
     });

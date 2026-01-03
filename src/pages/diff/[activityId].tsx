@@ -19,22 +19,30 @@ const DiffEditorPage: FC = () => {
 
   // Persist change to backend
   const persistChange = useCallback(
-    debounce(async (id: string, finalContent: string, status: string) => {
-      try {
-        setIsSaving(true);
-        setSaveError(null);
-        await axios.patch(`/api/diff/doc-change/${id}`, {
-          finalContent,
-          status,
-        });
-      } catch (err: any) {
-        const msg = "Failed to save";
-        setSaveError(msg);
-        console.error("Failed to persist changes:", msg);
-      } finally {
-        setIsSaving(false);
-      }
-    }, 2000),
+    debounce(
+      async (
+        id: string,
+        finalContent: string,
+        status: string,
+        hasBeenReviewed?: boolean
+      ) => {
+        try {
+          setIsSaving(true);
+          setSaveError(null);
+          await axios.patch(`/api/diff/doc-change/${id}`, {
+            finalContent,
+            status,
+            hasBeenReviewed,
+          });
+        } catch (err: unknown) {
+          const msg = "Failed to save";
+          setSaveError(msg);
+        } finally {
+          setIsSaving(false);
+        }
+      },
+      2000
+    ),
     []
   );
 
@@ -78,7 +86,12 @@ const DiffEditorPage: FC = () => {
           // If suggestedDoc was updated by the editor, treat it as the new finalDoc
           const contentToSave = updated.finalDoc || updated.suggestedDoc;
           const statusToSave = updated.status || "edited";
-          persistChange(id, contentToSave, statusToSave);
+          persistChange(
+            id,
+            contentToSave,
+            statusToSave,
+            updated.hasBeenReviewed
+          );
           return updated;
         }
         return doc;

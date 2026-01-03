@@ -7,6 +7,12 @@ export interface IUser extends Document {
   emailVerified?: boolean;
   githubUsername?: string; // Renamed from githubLogin
   githubId?: number;
+  tier: "free" | "pro" | "enterprise";
+  scanCredits: number;
+  llmSettings?: {
+    provider: "gemini";
+    apiKey?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +47,26 @@ const userSchema = new Schema<IUser>(
       type: Number,
       unique: true,
       sparse: true,
+    },
+    tier: {
+      type: String,
+      enum: ["free", "pro", "enterprise"],
+      default: "free",
+    },
+    scanCredits: {
+      type: Number,
+      default: 100,
+    },
+    llmSettings: {
+      provider: {
+        type: String,
+        enum: ["gemini"],
+        default: "gemini",
+      },
+      apiKey: {
+        type: String,
+        select: false, // Do not return by default
+      },
     },
   },
   {

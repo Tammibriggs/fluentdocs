@@ -97,10 +97,14 @@ export const Frontmatter = Node.create({
   addCommands() {
     return {
       setFrontmatter:
-        (attributes: any) =>
-        ({ commands }: any) => {
-          return commands.setNode(this.name, attributes);
-        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
+          (attributes: any) =>
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ({ commands }: any) => {
+            return commands.setNode(this.name, attributes);
+          },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
   },
 });

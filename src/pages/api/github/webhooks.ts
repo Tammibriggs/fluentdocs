@@ -90,10 +90,10 @@ export default async function handler(
             },
             { status: "deleted" }
           );
-          // // Then delete the installation
-          // await Installation.findOneAndDelete({
-          //   githubInstallationId: installation.id,
-          // });
+          // Then delete the installation
+          await Installation.findOneAndDelete({
+            githubInstallationId: installation.id,
+          });
           console.log(
             `GitHub App uninstalled. Marked all repositories for installation ${installation.id} as deleted.`
           );
@@ -108,7 +108,9 @@ export default async function handler(
             {
               $addToSet: {
                 githubRepoIds: {
-                  $each: repositories_added.map((repo: any) => repo.id),
+                  $each: repositories_added.map(
+                    (repo: { id: number }) => repo.id
+                  ),
                 },
               },
             }
@@ -119,7 +121,9 @@ export default async function handler(
           await Repository.updateMany(
             {
               githubRepoId: {
-                $in: repositories_removed.map((repo: any) => repo.id),
+                $in: repositories_removed.map(
+                  (repo: { id: number }) => repo.id
+                ),
               },
             },
             { status: "deleted" }
@@ -130,7 +134,9 @@ export default async function handler(
             {
               $pull: {
                 githubRepoIds: {
-                  $in: repositories_removed.map((repo: any) => repo.id),
+                  $in: repositories_removed.map(
+                    (repo: { id: number }) => repo.id
+                  ),
                 },
               },
             }
@@ -189,13 +195,23 @@ export default async function handler(
       case "push":
         const { repository, sender, ref, commits } = payload;
         console.time("webhook");
-        const user = await User.findOne({ githubId: sender.id });
+        const user = await User.findOne({ githubId: sender.id }).select(
+          "+llmSettings.apiKey"
+        );
         const repo = await Repository.findOne({
           userId: user?._id,
           githubRepoId: repository.id,
         });
 
         if (user && repo && repo.status === "active") {
+          // Check if user has an LLM API key configured
+          if (!user.llmSettings?.apiKey) {
+            console.log(
+              `Push event received for ${repository.full_name} but user ${user.githubUsername} has no LLM API key configured. Skipping processing.`
+            );
+            break;
+          }
+
           // Extract branch name from ref (e.g., "refs/heads/main" -> "main")
           const pushedBranch = ref?.replace("refs/heads/", "");
 

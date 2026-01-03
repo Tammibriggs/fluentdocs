@@ -47,6 +47,7 @@ export default async function handler(
       return res.status(404).json({ message: "Repository not found" });
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const installation = repository.installationId as any;
     if (!installation || !installation.githubInstallationId) {
       return res
@@ -78,6 +79,7 @@ export default async function handler(
         prNumber: pr.number,
         prUrl: pr.html_url,
       });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       if (error.status === 404) {
         return res.status(200).json({ exists: false });

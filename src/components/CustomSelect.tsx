@@ -2,7 +2,9 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronDown } from "lucide-react";
 import debounce from "lodash.debounce";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface SelectOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   value: any;
   label: string;
   isDisabled?: boolean;
@@ -11,7 +13,9 @@ export interface SelectOption {
 
 interface CustomSelectProps {
   options: SelectOption[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   value: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onChange: (value: any) => void;
   placeholder?: string;
   disabled?: boolean;
@@ -67,7 +71,7 @@ export default function CustomSelect({
       } else {
         setAsyncOptions([]);
       }
-    }, 300),
+    }, 500),
     [onSearch]
   );
 
@@ -111,7 +115,7 @@ export default function CustomSelect({
   const handleSelect = (option: SelectOption) => {
     if (option.isDisabled) return;
     console.log(option);
-    onChange(option);
+    onChange(option.value); // Pass only the value, not the whole option object
     setSelectedOption(option);
     setIsOpen(false);
   };

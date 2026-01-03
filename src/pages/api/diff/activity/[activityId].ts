@@ -3,7 +3,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 import dbConnect from "@/utils/dbConnect";
 import ChangeEvent from "@/models/ChangeEvent";
-import DocChange from "@/models/DocChange";
+import DocChange, { IDocChange } from "@/models/DocChange";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
 
 export default async function handler(
@@ -48,15 +48,19 @@ export default async function handler(
     }
 
     // Format response
-    const formattedDocChanges = docChanges.map(({ _doc: doc }) => ({
-      id: (doc as any)._id.toString(),
-      docPath: doc.filePath || "",
-      originalDoc: doc.originalContent || "",
-      suggestedDoc: doc.suggestedContent || "",
-      finalDoc: doc.finalContent || "",
-      diffSummary: doc.diffSummary || "",
-      status: doc.status as any,
-    }));
+    const formattedDocChanges = docChanges.map((doc) => {
+      const docData = doc as unknown as IDocChange;
+      return {
+        id: docData._id.toString(),
+        docPath: docData.filePath || "",
+        originalDoc: docData.originalContent || "",
+        suggestedDoc: docData.suggestedContent || "",
+        finalDoc: docData.finalContent || "",
+        diffSummary: docData.diffSummary || "",
+        hasBeenReviewed: docData.hasBeenReviewed,
+        status: docData.status,
+      };
+    });
 
     res.status(200).json({
       docChanges: formattedDocChanges,
