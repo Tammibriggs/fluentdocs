@@ -42,7 +42,7 @@ export const authOptions: NextAuthOptions = {
           githubUsername: profile.login,
           githubId: profile.id,
           tier: "free",
-          scanCredits: 100,
+          scanCredits: 200,
         };
       },
     }),

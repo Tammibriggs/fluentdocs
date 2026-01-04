@@ -55,7 +55,7 @@ const userSchema = new Schema<IUser>(
     },
     scanCredits: {
       type: Number,
-      default: 100,
+      default: 200,
     },
     llmSettings: {
       provider: {

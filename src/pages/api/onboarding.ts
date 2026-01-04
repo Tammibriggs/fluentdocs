@@ -115,10 +115,10 @@ export default async function handler(
       const workspaceCount = await Workspace.countDocuments({
         userId: user._id,
       });
-      if (workspaceCount >= 2) {
+      if (workspaceCount >= 1) {
         return res.status(422).json({
           message:
-            "Free tier users are limited to 2 workspaces. Please upgrade to create more.",
+            "Free tier users are limited to 1 workspaces. Please upgrade to create more.",
         });
       }
     }

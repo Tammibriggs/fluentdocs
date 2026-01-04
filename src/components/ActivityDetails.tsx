@@ -107,11 +107,19 @@ const ActivityDetails: FC<ActivityDetailsProps> = ({ activity }) => {
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Potentially Outdated */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-400" />
-            <h5 className="font-semibold text-slate-200">
-              Potentially Outdated
-            </h5>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-400" />
+              <h5 className="font-semibold text-slate-200">
+                Potentially Outdated
+              </h5>
+            </div>
+            {activity.details.potentiallyOutdatedDocs &&
+              activity.details.potentiallyOutdatedDocs.length > 0 && (
+                <span className="text-[10px] font-medium bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/20">
+                  {activity.details.potentiallyOutdatedDocs.length} credits used
+                </span>
+              )}
           </div>
           <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 overflow-hidden">
             {activity.details.potentiallyOutdatedDocs &&
@@ -179,53 +187,6 @@ const ActivityDetails: FC<ActivityDetailsProps> = ({ activity }) => {
           </div>
         </div>
       </section>
-
-      {/* Documentation Issues Table */}
-      {activity.details.issues && activity.details.issues.length > 0 && (
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <FileDiff className="w-4 h-4 text-purple-400" />
-            <h5 className="font-semibold text-slate-200">Detailed Issues</h5>
-          </div>
-          <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 overflow-hidden">
-            <table className="w-full text-sm text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-800/80 text-slate-400 border-b border-slate-700/50">
-                  <th className="p-4 font-medium">Reference</th>
-                  <th className="p-4 font-medium">File</th>
-                  <th className="p-4 font-medium">Issue</th>
-                  <th className="p-4 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-700/50">
-                {activity.details.issues.map((issue, index) => (
-                  <tr
-                    key={index}
-                    className="hover:bg-slate-800/40 transition-colors"
-                  >
-                    <td className="p-4">
-                      <code className="text-xs bg-slate-900 px-2 py-1 rounded text-blue-300 border border-slate-700">
-                        {issue.codeReference}
-                      </code>
-                    </td>
-                    <td className="p-4 font-mono text-slate-300 text-xs">
-                      {issue.docFile}
-                    </td>
-                    <td className="p-4 text-slate-400 leading-relaxed">
-                      {issue.issueSummary}
-                    </td>
-                    <td className="p-4">
-                      <span className="px-2 py-1 rounded-full bg-slate-900 text-[10px] font-bold uppercase tracking-tighter text-slate-500 border border-slate-700">
-                        {issue.suggestedStatus}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </div>
   );
 };

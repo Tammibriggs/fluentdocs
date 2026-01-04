@@ -93,10 +93,10 @@ export default function Home() {
               Features
             </a>
             <a
-              href="#benefits"
+              href="#comparison"
               className="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-blue-400 transition-colors"
             >
-              Benefits
+              Comparison
             </a>
             <a
               href="#pricing"
@@ -238,47 +238,164 @@ export default function Home() {
       <section id="features" className="py-20 bg-slate-950 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-3xl lg:text-4xl font-bold text-white mb-4">
-              Docs That Keep Up
+            <SectionBadge text="Features" />
+            <h2 className="text-3xl md:text-4xl font-bold text-white mt-4 mb-6">
+              Everything you need to maintain <br />
+              world-class documentation
             </h2>
             <p className="text-slate-400 max-w-2xl mx-auto">
-              Your documentation shouldn&apos;t be an afterthought. FluentDocs
-              works in the background to ensure accuracy without slowing you
-              down.
+              FluentDocs integrates seamlessly into your existing workflow,
+              handling the tedious parts of documentation so you can focus on
+              coding.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureCard
               icon={RefreshCw}
-              title="Automatic Updates"
-              description="Detects PRs and commits, automatically suggesting precise edits to keep docs aligned with your codebase."
+              title="Proactive Change Detection"
+              description="Monitors every git push to identify outdated docs before they become technical debt. No manual triggers required."
             />
             <FeatureCard
               icon={Zap}
-              title="AI-Powered Suggestions"
-              description="Uses context-aware LLMs to write readable, developer-friendly documentation that sounds like you wrote it."
+              title="Context-Aware Analysis"
+              description="Understands the intent behind code changes to suggest meaningful updates, not just syntax fixes."
             />
             <FeatureCard
               icon={GitBranch}
-              title="Multi-Repo Support"
+              title="Cross-Repo Intelligence"
               description="Seamlessly links code in one repo to documentation in another. Perfect for microservices or separated wikis."
             />
             <FeatureCard
               icon={Layout}
-              title="VS Code Extension"
-              description="Get real-time documentation prompts and updates right in your editor while you're coding."
+              title="WYSIWYG Diff Editor"
+              description="Review and edit AI suggestions in a rich-text visual editor. No complex git commands or raw markdown wrangling."
             />
             <FeatureCard
               icon={ShieldCheck}
-              title="HITL Approval"
-              description="Stay in control with Human-in-the-Loop reviews. Approve, edit, or reject AI suggestions before they merge."
+              title="One-Click PR Creation"
+              description="Approve suggestions and automatically generate a Pull Request. Streamlines the entire maintenance workflow."
             />
             <FeatureCard
               icon={Terminal}
-              title="Version Tracking"
-              description="Maintain a detailed audit log of every AI-generated change to measure impact and ensure quality."
+              title="Team Scalability"
+              description="Enforce documentation consistency across your entire organization with automated audits and standardized AI-generated updates."
             />
+          </div>
+        </div>
+      </section>
+
+      {/* Comparison Section */}
+      <section
+        id="comparison"
+        className="py-20 bg-slate-900/30 border-y border-slate-800/50"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <SectionBadge text="Comparison" />
+            <h2 className="text-3xl md:text-4xl font-bold text-white mt-4 mb-6">
+              Why FluentDocs?
+            </h2>
+            <p className="text-slate-400 max-w-2xl mx-auto">
+              See how we stack up against copilots, manual workflows and other
+              tools.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th className="p-4 text-slate-300 font-semibold border-b border-slate-800 min-w-[150px]">
+                    Feature
+                  </th>
+                  <th className="p-4 text-blue-400 font-bold border-b border-slate-800 bg-blue-900/10 min-w-[180px]">
+                    FluentDocs
+                  </th>
+                  <th className="p-4 text-slate-400 font-semibold border-b border-slate-800 min-w-[180px]">
+                    AI Editors (Cursor/Copilot)
+                  </th>
+                  <th className="p-4 text-slate-400 font-semibold border-b border-slate-800 min-w-[180px]">
+                    Static Sites (Docusaurus)
+                  </th>
+                  <th className="p-4 text-slate-400 font-semibold border-b border-slate-800 min-w-[180px]">
+                    API Specs (Swagger)
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="text-slate-300 divide-y divide-slate-800/50">
+                <tr className="hover:bg-slate-800/30 transition-colors">
+                  <td className="p-4 font-medium text-slate-200">
+                    Trigger
+                    <p className="text-xs text-slate-500 font-normal mt-1">
+                      How is the update triggered?
+                    </p>
+                  </td>
+                  <td className="p-4 text-blue-300 bg-blue-900/5">
+                    ✅ Auto (Git Push)
+                  </td>
+                  <td className="p-4 text-slate-400">❌ Manual Prompt</td>
+                  <td className="p-4 text-slate-400">❌ Manual Build</td>
+                  <td className="p-4 text-slate-400">⚠️ Build/Annotation</td>
+                </tr>
+                <tr className="hover:bg-slate-800/30 transition-colors">
+                  <td className="p-4 font-medium text-slate-200">
+                    Discovery
+                    <p className="text-xs text-slate-500 font-normal mt-1">
+                      How are outdated docs found?
+                    </p>
+                  </td>
+                  <td className="p-4 text-blue-300 bg-blue-900/5">
+                    ✅ Proactive Scan
+                  </td>
+                  <td className="p-4 text-slate-400">❌ User must ask</td>
+                  <td className="p-4 text-slate-400">❌ None</td>
+                  <td className="p-4 text-slate-400">❌ None</td>
+                </tr>
+                <tr className="hover:bg-slate-800/30 transition-colors">
+                  <td className="p-4 font-medium text-slate-200">
+                    Content Coverage
+                    <p className="text-xs text-slate-500 font-normal mt-1">
+                      What types of docs are covered?
+                    </p>
+                  </td>
+                  <td className="p-4 text-blue-300 bg-blue-900/5">
+                    ✅ Full (Onboarding, Guides & Tutorials, Migration etc.)
+                  </td>
+                  <td className="p-4 text-slate-400">✅ Same</td>
+                  <td className="p-4 text-slate-400">⚠️ Structure Only</td>
+                  <td className="p-4 text-slate-400">❌ API Reference Only</td>
+                </tr>
+                <tr className="hover:bg-slate-800/30 transition-colors">
+                  <td className="p-4 font-medium text-slate-200">
+                    Context
+                    <p className="text-xs text-slate-500 font-normal mt-1">
+                      How much code context is used?
+                    </p>
+                  </td>
+                  <td className="p-4 text-blue-300 bg-blue-900/5">
+                    ✅ Semantic Knowledge Graph
+                  </td>
+                  <td className="p-4 text-slate-400">⚠️ Local / Open Files</td>
+                  <td className="p-4 text-slate-400">❌ None</td>
+                  <td className="p-4 text-slate-400">⚠️ Schema Only</td>
+                </tr>
+                <tr className="hover:bg-slate-800/30 transition-colors">
+                  <td className="p-4 font-medium text-slate-200">
+                    Workflow
+                    <p className="text-xs text-slate-500 font-normal mt-1">
+                      How do updates get applied?
+                    </p>
+                  </td>
+                  <td className="p-4 text-blue-300 bg-blue-900/5">
+                    ✅ Automated (Push → Review or PR)
+                  </td>
+                  <td className="p-4 text-slate-400">⚠️ Chat / Agent Mode </td>
+                  <td className="p-4 text-slate-400">❌ Manual Edit</td>
+                  <td className="p-4 text-slate-400">⚠️ Auto-gen (Limited)</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -372,75 +489,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Benefits & Audience */}
-      <section id="benefits" className="py-20 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <SectionBadge text="Value Proposition" />
-            <h2 className="text-3xl lg:text-4xl font-bold text-white mb-4">
-              Built for solo developers and scaling teams
-            </h2>
-            <p className="text-slate-400">
-              Whether you&apos;re a freelancer or an enterprise, outdated docs
-              are a liability.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <BenefitCard
-              target="Developers"
-              icon={Terminal}
-              items={[
-                "Save hours on manual writing",
-                "Reduce context switching",
-                "Never forget to update a readme",
-                "Focus on coding, not typing",
-              ]}
-            />
-            <BenefitCard
-              target="Teams & Orgs"
-              icon={Users}
-              items={[
-                "Faster onboarding for new hires",
-                "Better collaboration across repos",
-                "Improved product adoption",
-                "Standardized documentation style",
-              ]}
-            />
-            <BenefitCard
-              target="Users"
-              icon={MessageSquare}
-              items={[
-                "Always accurate instructions",
-                "Fewer support tickets created",
-                "Smoother integration experience",
-                "Increased trust in the product",
-              ]}
-            />
-          </div>
-
-          {/* <div className="mt-16 text-center">
-            <p className="text-sm text-slate-500 uppercase tracking-widest font-semibold mb-6">
-              Trusted By
-            </p>
-            <div className="flex flex-wrap justify-center gap-4 text-slate-300">
-              <span className="px-4 py-2 bg-slate-900 rounded-full border border-slate-800">
-                Freelancers
-              </span>
-              <span className="px-4 py-2 bg-slate-900 rounded-full border border-slate-800">
-                Dev Agencies
-              </span>
-              <span className="px-4 py-2 bg-slate-900 rounded-full border border-slate-800">
-                Open Source Maintainers
-              </span>
-              <span className="px-4 py-2 bg-slate-900 rounded-full border border-slate-800">
-                Startups
-              </span>
-            </div>
-          </div> */}
-        </div>
-      </section>
-
       {/* Pricing Section */}
       <section
         id="pricing"
@@ -466,13 +514,17 @@ export default function Home() {
               requiresKey={true}
               isActive={userTier === "free"}
               features={[
-                { text: "100 scan credits per month", included: true },
+                {
+                  text: "200 scan credits per month",
+                  included: true,
+                  note: "1 credit per document identified for potential updates",
+                },
                 {
                   text: "Diff editor for reviewing suggestions",
                   included: true,
                 },
                 {
-                  text: "2 Workspace",
+                  text: "1 Workspace",
                   included: true,
                   note: "",
                 },
@@ -489,7 +541,7 @@ export default function Home() {
             />
             <PricingCard
               title="Pro"
-              price="$10"
+              price="$7"
               description="For professional developers and small teams needing more power."
               requiresKey={true}
               isActive={userTier === "pro"}
@@ -501,7 +553,7 @@ export default function Home() {
                   text: "Diff editor for reviewing suggestions",
                   included: true,
                 },
-                { text: "Unlimited Workspaces", included: true },
+                { text: "3 Workspaces", included: true },
                 // { text: "Monorepo Docs Support", included: true },
                 {
                   text: "Monorepo and External Docs Support",
@@ -520,8 +572,21 @@ export default function Home() {
               isActive={userTier === "enterprise"}
               comingSoon={true}
               features={[
-                { text: "Everything in Pro", included: true },
-                // { text: "LLM API Key Included", included: true },
+                {
+                  text: "500 scan credits",
+                  included: true,
+                  note: "1 credit per document identified for potential updates",
+                },
+                {
+                  text: "Diff editor for reviewing suggestions",
+                  included: true,
+                },
+                { text: "10 Workspaces", included: true },
+
+                {
+                  text: "Monorepo and External Docs Support",
+                  included: true,
+                },
                 { text: "Priority Support", included: true },
               ]}
               ctaText="Contact Sales"
