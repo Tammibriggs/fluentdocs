@@ -69,7 +69,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-blue-500/30">
       <Head>
-        <title>FluentDocs: Automated Docs That Never Get Outdated</title>
+        <title>FluentDocs | Keep Documentation Accurate as Code Changes</title>
       </Head>
       {/* Navbar */}
       <nav className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/50">
@@ -148,15 +148,16 @@ export default function Home() {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-5xl lg:text-7xl font-extrabold text-white tracking-tight mb-6 leading-tight">
-            Keep your documentation <br className="hidden lg:block" />
+            Every git push keeps your docs <br className="hidden lg:block" />
             <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-400 via-cyan-400 to-blue-400 animate-gradient-x">
-              in sync with code.
+              accurate.
             </span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg lg:text-xl text-slate-400 mb-10 leading-relaxed">
-            FluentDocs automatically updates your developer
-            documentation—including SDKs, guides, tutorials, and READMEs—as your
-            code changes. Skip manual updates and focus on shipping.
+            FluentDocs detects which documentation is affected by code changes
+            and prepares precise, reviewable updates for onboarding and setup
+            guides, tutorials, migration docs, READMEs, etc. You approve the
+            changes and ship them as a pull request.
           </p>
 
           <div className="max-w-md w-fit mx-auto mb-12">
@@ -216,7 +217,7 @@ export default function Home() {
           </div>
 
           {/* Tech Stack Icons */}
-          <div className="flex justify-center items-center gap-8 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+          {/* <div className="flex justify-center items-center gap-8 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
             <div className="flex flex-col items-center gap-2">
               <Github className="w-8 h-8" />
               <span className="text-xs font-mono">GitHub</span>
@@ -230,7 +231,7 @@ export default function Home() {
               <Cpu className="w-8 h-8" />
               <span className="text-xs font-mono">LLM Powered</span>
             </div>
-          </div>
+          </div> */}
         </div>
       </section>
 
@@ -240,13 +241,13 @@ export default function Home() {
           <div className="text-center mb-16">
             <SectionBadge text="Features" />
             <h2 className="text-3xl md:text-4xl font-bold text-white mt-4 mb-6">
-              Everything you need to maintain <br />
-              world-class documentation
+              Documentation that stays accurate <br />
+              as your code changes
             </h2>
             <p className="text-slate-400 max-w-2xl mx-auto">
-              FluentDocs integrates seamlessly into your existing workflow,
-              handling the tedious parts of documentation so you can focus on
-              coding.
+              FluentDocs fits directly into your development workflow, detecting
+              documentation issues as code evolves and guiding updates before
+              users notice problems.
             </p>
           </div>
 
@@ -254,7 +255,7 @@ export default function Home() {
             <FeatureCard
               icon={RefreshCw}
               title="Proactive Change Detection"
-              description="Monitors every git push to identify outdated docs before they become technical debt. No manual triggers required."
+              description="Detects documentation drift on every git push by analyzing code changes and their impact. No manual checks or reminders."
             />
             <FeatureCard
               icon={Zap}
@@ -264,22 +265,22 @@ export default function Home() {
             <FeatureCard
               icon={GitBranch}
               title="Cross-Repo Intelligence"
-              description="Seamlessly links code in one repo to documentation in another. Perfect for microservices or separated wikis."
+              description="Seamlessly links code in one repo to documentation in another, keeping documentation accurate even in distributed systems."
             />
             <FeatureCard
               icon={Layout}
               title="WYSIWYG Diff Editor"
-              description="Review and edit AI suggestions in a rich-text visual editor. No complex git commands or raw markdown wrangling."
+              description="Review suggested updates in a visual diff editor. Accept, reject, or edit changes without dealing with raw markdown."
             />
             <FeatureCard
               icon={ShieldCheck}
               title="One-Click PR Creation"
-              description="Approve suggestions and automatically generate a Pull Request. Streamlines the entire maintenance workflow."
+              description="Turn approved suggestions into a clean pull request that fits your existing review and CI workflow."
             />
             <FeatureCard
               icon={Terminal}
               title="Team Scalability"
-              description="Enforce documentation consistency across your entire organization with automated audits and standardized AI-generated updates."
+              description="Maintain consistent documentation quality across teams by standardizing how updates are detected, reviewed, and shipped."
             />
           </div>
         </div>
@@ -400,91 +401,67 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Integration/How it works */}
+      {/* How it works Section */}
       <section
         id="how-it-works"
-        className="py-20 bg-slate-900/30 border-y border-slate-800/50"
+        className="py-24 bg-slate-950 relative overflow-hidden"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="lg:flex items-center justify-between gap-16">
-            <div className="lg:w-1/2 mb-12 lg:mb-0">
-              <SectionBadge text="Workflow" />
-              <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">
-                Seamless Integration with your favorite tools.
-              </h2>
-              <p className="text-slate-400 text-lg mb-8 leading-relaxed">
-                FluentDocs lives where you work. Connect our GitHub App to watch
-                your repositories, or use the VS Code extension for instant
-                feedback. We handle the boring stuff so you can focus on the
-                build.
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-center gap-4 p-4 bg-slate-900 rounded-xl border border-slate-800">
-                  <Github className="w-8 h-8 text-white" />
-                  <div>
-                    <h4 className="text-white font-semibold">GitHub App</h4>
-                    <p className="text-sm text-slate-400">
-                      Auto-opens PRs with doc updates when code changes.
-                    </p>
-                  </div>
+          <div className="text-center mb-16">
+            <SectionBadge text="Workflow" />
+            <h2 className="text-3xl md:text-4xl font-bold text-white mt-4 mb-6">
+              Get started in minutes
+            </h2>
+            <p className="text-slate-400 max-w-2xl mx-auto">
+              Setting up FluentDocs is simple. Follow these steps to keep your
+              documentation in sync with your code automatically.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {[
+              {
+                step: "01",
+                title: "Connect GitHub",
+                description:
+                  "Sign in with GitHub and install the FluentDocs App on your repositories.",
+              },
+              {
+                step: "02",
+                title: "Configure Docs",
+                description:
+                  "Select your repository and define the paths where your documentation is stored.",
+              },
+              {
+                step: "03",
+                title: "Push Changes",
+                description:
+                  "Continue your development workflow. We detect doc-impacting changes on every push.",
+              },
+              {
+                step: "04",
+                title: "Review & Sync",
+                description:
+                  "Approve suggested updates in our editor or via automated pull requests.",
+              },
+            ].map((item, index) => (
+              <div key={index} className="relative group">
+                <div className="mb-6 inline-block">
+                  <span className="text-5xl font-black text-slate-800 group-hover:text-blue-500/20 transition-colors duration-300">
+                    {item.step}
+                  </span>
                 </div>
-                <div className="flex items-center gap-4 p-4 bg-slate-900 rounded-xl border border-slate-800">
-                  <Code className="w-8 h-8 text-blue-400" />
-                  <div>
-                    <h4 className="text-white font-semibold">
-                      VS Code Extension
-                    </h4>
-                    <p className="text-sm text-slate-400">
-                      Suggests updates inline as you modify functions.
-                    </p>
-                  </div>
-                </div>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  {item.title}
+                </h3>
+                <p className="text-slate-400 leading-relaxed">
+                  {item.description}
+                </p>
+                {index < 3 && (
+                  <div className="hidden lg:block absolute top-8 -right-4 w-8 h-px bg-slate-800" />
+                )}
               </div>
-            </div>
-
-            {/* Abstract "Interface" Visualization */}
-            <div className="lg:w-1/2 relative">
-              <div className="absolute -inset-1 bg-linear-to-r from-blue-600 to-cyan-600 rounded-2xl blur opacity-20"></div>
-              <div className="relative bg-slate-900 border border-slate-700 rounded-xl overflow-hidden shadow-2xl">
-                <div className="flex items-center px-4 py-3 border-b border-slate-800 bg-slate-950">
-                  <div className="flex gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/50"></div>
-                    <div className="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/50"></div>
-                    <div className="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/50"></div>
-                  </div>
-                  <div className="ml-4 text-xs text-slate-500 font-mono">
-                    fluent-docs-bot — Pull Request #42
-                  </div>
-                </div>
-                <div className="p-6 font-mono text-sm">
-                  <div className="text-slate-500 mb-2">
-                    {/* Detected change in /src/auth.ts */}
-                  </div>
-                  <div className="text-blue-400 mb-4">
-                    @FluentDocs suggests an update to README.md:
-                  </div>
-
-                  <div className="bg-slate-950 rounded p-4 border-l-4 border-green-500">
-                    <div className="text-slate-400 line-through mb-1">
-                      - The auth token expires after 24 hours.
-                    </div>
-                    <div className="text-green-400">
-                      + The auth token expires after 7 days, or 30 days if
-                      &apos;remember me&apos; is checked.
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 mt-6">
-                    <button className="px-3 py-1.5 bg-green-600/20 text-green-400 border border-green-600/30 rounded text-xs hover:bg-green-600/30 transition-colors">
-                      Accept Change
-                    </button>
-                    <button className="px-3 py-1.5 bg-red-600/20 text-red-400 border border-red-600/30 rounded text-xs hover:bg-red-600/30 transition-colors">
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>

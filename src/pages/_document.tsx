@@ -6,14 +6,17 @@ export default function Document() {
       <Head>
         <meta
           name="description"
-          content="Automated Docs That Never Get Outdated"
+          content="Every git push keeps your docs accurate. FluentDocs detects affected documentation, suggests updates, and lets you review changes before creating a pull request."
         />
         <link rel="icon" href="/fluent-docs-icon.png" type="image/png" />
         {/* Open Graph Meta Tags for Social Sharing */}
-        <meta property="og:title" content="FluentDocs" />
+        <meta
+          property="og:title"
+          content="Every Git Push Keeps Your Docs Accurate"
+        />
         <meta
           property="og:description"
-          content="Keep your docs in sync with code. FluentDocs automatically detects code changes and updates your documentation using advanced AI."
+          content="FluentDocs detects which documentation is affected by code changes and prepares precise, reviewable updates. You approve the changes and ship them as a pull request."
         />
         <meta property="og:image" content="/fluent-docs-banner.png" />
         <meta property="og:image:type" content="image/png" />
@@ -23,10 +26,13 @@ export default function Document() {
         <meta property="og:type" content="website" />
         {/* Twitter Card Meta Tags */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="FluentDocs" />
+        <meta
+          name="twitter:title"
+          content="Every Git Push Keeps Your Docs Accurate"
+        />
         <meta
           name="twitter:description"
-          content="Keep your docs in sync with code. FluentDocs automatically detects code changes and updates your documentation using advanced AI."
+          content="Detect affected docs, review precise updates, and ship documentation changes with your code. FluentDocs keeps docs accurate as code evolves."
         />
         <meta name="twitter:image" content="/fluent-docs-banner.png" />
       </Head>
