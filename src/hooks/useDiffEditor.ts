@@ -8,8 +8,8 @@ interface UseDiffEditorReturn {
   setCurrentDocId: (id: string) => void;
   updateDocChange: (id: string, data: Partial<DocChangeData>) => void;
   getDocChange: (id: string) => DocChangeData | undefined;
-  getReadyCount: () => number;
-  getAllReady: () => DocChangeData[];
+  // getReadyCount: () => number;
+  // getAllReady: () => DocChangeData[];
 }
 
 export const useDiffEditor = (
@@ -35,23 +35,13 @@ export const useDiffEditor = (
     [docChanges]
   );
 
-  const getReadyCount = useCallback(
-    () => docChanges.filter((doc) => doc.status === "ready").length,
-    [docChanges]
-  );
-
-  const getAllReady = useCallback(
-    () => docChanges.filter((doc) => doc.status === "ready"),
-    [docChanges]
-  );
-
   return {
     docChanges,
     currentDocId,
     setCurrentDocId,
     updateDocChange,
     getDocChange,
-    getReadyCount,
-    getAllReady,
+    // getReadyCount,
+    // getAllReady,
   };
 };

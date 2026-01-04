@@ -25,16 +25,6 @@ const STATUS_CONFIG: Record<
     textColor: "text-blue-100",
     label: "Reviewed",
   },
-  ready: {
-    bgColor: "bg-green-600",
-    textColor: "text-green-100",
-    label: "Ready",
-  },
-  applied: {
-    bgColor: "bg-purple-600",
-    textColor: "text-purple-100",
-    label: "Applied",
-  },
 };
 
 const StatusBadge: FC<StatusBadgeProps> = ({ status }) => {
