@@ -191,7 +191,7 @@ export default function Home() {
                 </Button>
               ) : (
                 <a
-                  href="https://github.com/apps/fluentdocs-ai"
+                  href={process.env.NEXT_PUBLIC_GITHUB_APP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

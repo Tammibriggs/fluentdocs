@@ -370,7 +370,7 @@ function OnboardingForm({ onSuccess, initialData }: OnboardingFormProps) {
                   />
                 </div>
                 <Link
-                  href="https://github.com/apps/fluentdocs-ai/installations/new"
+                  href={`${process.env.NEXT_PUBLIC_GITHUB_APP_URL}/installations/new`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2 rounded-md border border-slate-700 hover:border-blue-500 text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 transition-colors"

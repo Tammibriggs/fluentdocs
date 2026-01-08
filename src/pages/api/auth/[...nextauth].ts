@@ -4,6 +4,9 @@ import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import clientPromise from "../../../utils/mongodb";
 import { NextAuthOptions } from "next-auth";
 
+const databaseName =
+  process.env.NODE_ENV === "production" ? "fluentdocs" : "fluentdocs-dev";
+
 declare module "next-auth" {
   interface Session {
     user: {
@@ -25,14 +28,14 @@ declare module "next-auth" {
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: MongoDBAdapter(clientPromise, { databaseName: "fluentdocs" }),
+  adapter: MongoDBAdapter(clientPromise, { databaseName }),
   providers: [
     GithubProvider({
       clientId: process.env.GITHUB_ID!,
       clientSecret: process.env.GITHUB_SECRET!,
-      authorization: {
-        params: { scope: "repo read:user user:email offline_access" },
-      },
+      // authorization: {
+      //   params: { scope: "repo read:user user:email offline_access" },
+      // },
       profile(profile) {
         return {
           id: profile.id.toString(),

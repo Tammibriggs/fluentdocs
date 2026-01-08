@@ -9,6 +9,8 @@ import Installation from "@/models/Installation";
 import { manageRepositorySchema } from "@/validation/manageRepository";
 import { getInstallationOctokitRest } from "@/utils/octokitApp";
 import DocEmbedding from "@/models/DocEmbedding";
+import ChangeEvent from "@/models/ChangeEvent";
+import DocChange from "@/models/DocChange";
 
 function hasParentPathConflict(paths: string[]): string[] {
   const normalized = paths.map((p) => p.replace(/^\/+|\/+$/g, ""));
@@ -195,13 +197,16 @@ export default async function handler(
     });
     if (!repository) {
       await Repository.deleteMany({ workspaceId: workspace._id });
+      await ChangeEvent.deleteMany({ workspaceId: workspace._id });
       await DocEmbedding.deleteMany({ workspaceId: workspace._id });
+      await DocChange.deleteMany({ workspaceId: workspace._id });
 
       workspace.name = name;
       workspace.automationMode = automationMode;
       await workspace.save();
       const newRepository = new Repository({
         workspaceId: workspace._id,
+        userId: user._id,
         installationId: installation._id,
         githubRepoId: repoDetails.id,
         name: repoDetails.name,

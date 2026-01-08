@@ -1,8 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { getOctokitApp, getInstallationOctokitRest } from "@/utils/octokitApp";
+import { getInstallationOctokitRest } from "@/utils/octokitApp";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/pages/api/auth/[...nextauth]";
-import { Octokit } from "@octokit/rest";
 
 export default async function handler(
   req: NextApiRequest,
@@ -28,12 +27,7 @@ export default async function handler(
   }
 
   try {
-    // 1. User OAuth octokit (for searching)
-    const userOctokit = new Octokit({
-      auth: session.user.githubAccessToken,
-    });
-
-    // 2. GitHub App installation octokit (to validate access)
+    // 2. GitHub App installation octokit
     const installationOctokit = await getInstallationOctokitRest(
       Number(installation_id)
     );
