@@ -86,7 +86,6 @@ const ActivityItem: FC<{
     activity.details.outdatedDocs &&
     activity.details.outdatedDocs.length > 0;
 
-  console.log(activity);
   return (
     <div className="border-b border-slate-800 last:border-b-0">
       <div

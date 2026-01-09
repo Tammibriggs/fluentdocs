@@ -81,9 +81,7 @@ function RecentActivity({
             // Update if exists, otherwise prepend
             if (prev.some((a) => a.id === fetched.id)) {
               return prev.map((a) =>
-                a.id === fetched.id
-                  ? { ...a, status: notification.data.status }
-                  : a
+                a.id === fetched.id ? { ...a, status: fetched.status } : a
               );
             }
             // Prepend the new event

@@ -194,17 +194,38 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
       const reviewedDocs = docChanges.filter(
         (doc) => doc.status === "reviewed"
       );
-      await onCreatePullRequest(reviewedDocs.map((doc) => doc.id));
+      const result = (await onCreatePullRequest(
+        reviewedDocs.map((doc) => doc.id)
+      )) as any;
 
       // Update status to reviewed (since applied is no longer a status)
       reviewedDocs.forEach((doc) => {
         onUpdateDocChange(doc.id, { status: "reviewed" });
       });
 
+      const prUrl = result?.prUrl || pullRequestUrl;
+
       toast.success(
-        prExists
-          ? "Pull request updated successfully!"
-          : "Pull request created successfully!"
+        <div className="flex flex-col gap-1">
+          <span>
+            {prExists
+              ? "Pull request updated successfully!"
+              : "Pull request created successfully!"}
+          </span>
+          {prUrl && (
+            <a
+              href={prUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white underline font-medium hover:text-blue-100 transition-colors flex items-center gap-1"
+            >
+              View on GitHub
+            </a>
+          )}
+        </div>,
+        {
+          autoClose: 5000,
+        }
       );
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
@@ -215,7 +236,13 @@ const DiffEditorLayout: FC<DiffEditorLayoutProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [docChanges, onUpdateDocChange, onCreatePullRequest, prExists]);
+  }, [
+    docChanges,
+    onUpdateDocChange,
+    onCreatePullRequest,
+    prExists,
+    pullRequestUrl,
+  ]);
 
   const getConfirmMessage = () => {
     switch (confirmDialog.type) {
